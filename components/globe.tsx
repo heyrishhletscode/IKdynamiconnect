@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { sectors } from "@/lib/sectors";
+import { assetUrl } from "@/lib/site";
 import { Icon } from "./icon";
 
 export function Globe({ paused }: { paused: boolean }) {
@@ -23,7 +24,7 @@ export function Globe({ paused }: { paused: boolean }) {
     async function init() {
       const [THREE, response] = await Promise.all([
         import("three"),
-        fetch("/land-points.json", { signal: controller.signal })
+        fetch(assetUrl("/land-points.json"), { signal: controller.signal })
       ]);
       if (!response.ok) throw new Error("The globe map could not be loaded.");
       const coordinates: unknown = await response.json();

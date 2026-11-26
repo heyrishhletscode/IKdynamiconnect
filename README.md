@@ -4,9 +4,19 @@ An independent website in `dynamic-connect`. The existing cricket academy and ot
 
 ## Saved versions
 
-The first design baseline is `v1.0.0`. Version `v1.0.1` records the public GitHub archive setup; the website design is unchanged. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the desktop/mobile snapshots in `previews`.
+The first design baseline is `v1.0.0`. Version `v1.0.1` records the public GitHub archive setup. Version `v1.0.2` adds the GitHub Pages website. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the desktop/mobile snapshots in `previews`.
 
-The source and saved versions are available in the public repository [heyrishhletscode/IKdynamiconnect](https://github.com/heyrishhletscode/IKdynamiconnect). GitHub provides a source-code archive, not a running website. The localhost preview below is not a public website link; public website hosting is not configured.
+The source and saved versions are available in the public repository [heyrishhletscode/IKdynamiconnect](https://github.com/heyrishhletscode/IKdynamiconnect).
+
+## Public website - GitHub Pages only
+
+- Latest website: https://heyrishhletscode.github.io/IKdynamiconnect/
+- Preserved v1.0.2 website: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.2/
+- Published website versions: https://heyrishhletscode.github.io/IKdynamiconnect/versions/
+
+GitHub Pages serves the `gh-pages` branch. The root redirects to the latest published version; version folders are never overwritten. Earlier v1.0.0/v1.0.1 snapshots remain available as source releases rather than hosted sites. No third-party hosting account is used.
+
+This is a public **design-review preview**, not a live sales/application service. The public form creates a downloadable text brief in the visitor's browser. It does not upload contact information, email the company or send anything to providers. The original local Node edition still supports local-only enquiry storage.
 
 ## Preview
 
@@ -31,9 +41,26 @@ Open **http://127.0.0.1:3010**. The server binds only to this computer. `npm.cmd
 
 ## Enquiries and launch boundaries
 
-This is a **local preview**, not a live sales or financial application service. Submitting the form writes one JSON record into `.local-data\enquiries` on the server. Records are not publicly served and nothing is emailed or sent to providers. The form, confirmation and privacy page explain this. Use sample details during review; delete preview records after review.
+In the **local Node edition**, submitting the form writes one JSON record into `.local-data\enquiries` on the local server. In the **public GitHub Pages edition**, the API is omitted and the form prepares a downloadable brief entirely on the visitor's device. Neither edition emails enquiries or sends them to providers. Each edition's form, confirmation and privacy page explain its behavior.
 
-Before a public launch, supply the approved email, phone and office address; connect secure delivery and production storage; agree retention and privacy requirements; verify financial permissions and provider relationships; add approved tariffs and product terms; and update the preview disclosures and `robots` metadata. Set `SITE_ORIGIN` to the exact public origin for enquiry CSRF checks; the default allows only loopback origins on port 3010 (Next.js normalises loopback URLs internally). The preview intentionally uses `noindex`. No customer counts, operator partnerships, guaranteed outcomes, licensed financial status or live prices have been invented.
+Before a commercial launch, supply the approved email, phone and office address; connect secure delivery and production storage; agree retention and privacy requirements; verify financial permissions and provider relationships; add approved tariffs and product terms; and update the preview disclosures and `robots` metadata. If deploying the Node API, set `SITE_ORIGIN` to the exact allowed origin; the default allows only loopback origins on port 3010. The public design preview intentionally uses `noindex`. No customer counts, operator partnerships, guaranteed outcomes, licensed financial status or live prices have been invented.
+
+## Build the GitHub Pages edition
+
+```powershell
+npm.cmd run build:pages
+```
+
+This creates an isolated `.pages-build` with only application/configuration/public assets, explicitly omitting the local API and all private/runtime data. It builds the current package version at `/IKdynamiconnect/versions/vVERSION/`, uses unoptimized local images, prefixes static assets and normalizes the Windows segment-prefetch filenames emitted by this Next.js version. Output is in `.pages-build\out`, with a ready-to-serve copy under `.pages-preview`.
+
+For a local static check, run `python -m http.server 3011 --bind 127.0.0.1 --directory .pages-preview` in one terminal. In another:
+
+```powershell
+$env:PUBLIC_TEST_URL = 'http://127.0.0.1:3011/IKdynamiconnect/versions/v1.0.2'
+npx.cmd playwright test pages.spec.ts
+```
+
+See `VERSIONING.md` for publishing the verified output while preserving previous versions.
 
 ## Design research
 
@@ -62,3 +89,5 @@ npm.cmd run test:e2e
 ```
 
 Browser coverage includes the globe and motion controls, all sector/service routes, nested navigation, service-prefilled enquiry, persistent local records, validation failures, retryable server errors, mobile overflow, reduced motion and accessibility. Synthetic saved enquiries are removed by the test that creates them.
+
+`tests\pages.spec.ts` additionally checks version-prefixed assets and deep links, reloads, mobile layout and downloaded enquiry content without a POST request. Set `PUBLIC_TEST_URL` to run it against either a local static server or the real GitHub Pages version URL.

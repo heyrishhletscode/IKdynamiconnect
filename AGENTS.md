@@ -21,4 +21,6 @@ The owner requires each delivered website revision and client-feedback correctio
 - Publish a GitHub release for each delivered version. Include a concise change summary and refreshed screenshots for visual revisions. Do not claim an upload succeeded until the remote commit and tag are verified.
 - Do not bypass account or enterprise restrictions. If publishing is blocked, preserve the local version and clearly report that it is not uploaded.
 - Keep a stable latest-preview URL and immutable per-version URLs once approved hosting is available. Do not describe localhost URLs or source-code links as publicly hosted websites.
+- Hosting is approved on GitHub Pages only. After each public website revision, build with `npm run build:pages`, verify it, then use the clean `.publish` checkout on `gh-pages` with `npm run prepare:pages`. Commit and push the generated publication separately from source. Never overwrite an existing `versions/vX.Y.Z` folder.
+- Verify the real GitHub Pages URL and `version.json` after deployment before sharing the link. Public enquiries must remain browser-only downloadable briefs until the owner supplies and approves a live delivery service.
 - To revise an earlier design, create a new branch from its tag; do not reset or overwrite the latest revision.

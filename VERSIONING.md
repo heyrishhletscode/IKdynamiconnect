@@ -2,7 +2,7 @@
 
 Each completed revision is a Git commit plus an annotated version tag. Tags preserve the source, dependency lockfile, release notes and desktop/mobile screenshots together. Existing tags must not be moved.
 
-`v1.0.0` is the first design baseline. `v1.0.1` records the public GitHub archive setup without changing the design. The next correction advances to `v1.0.2`. Substantial new features may advance to `v1.1.0`.
+`v1.0.0` is the first design baseline. `v1.0.1` records the public GitHub archive setup. `v1.0.2` adds the GitHub Pages edition. The next correction advances to `v1.0.3`. Substantial new features may advance to `v1.1.0`.
 
 Approved repository: [heyrishhletscode/IKdynamiconnect](https://github.com/heyrishhletscode/IKdynamiconnect). It is public. Remote writes must use the owner's authenticated `heyrishhletscode` account.
 
@@ -46,12 +46,33 @@ Example for the next correction:
 
 ```powershell
 git add app components lib public scripts tests previews package.json package-lock.json CHANGELOG.md
-git commit -m "v1.0.2: Describe the client correction" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
-git tag -a v1.0.2 -m "Client feedback revision v1.0.2"
+git commit -m "v1.0.3: Describe the client correction" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
+git tag -a v1.0.3 -m "Client feedback revision v1.0.3"
 git push origin HEAD
-git push origin v1.0.2
-gh release create v1.0.2 --repo heyrishhletscode/IKdynamiconnect --verify-tag --title "v1.0.2 - Client feedback" --notes "Describe the actual changes and remaining limitations."
+git push origin v1.0.3
+gh release create v1.0.3 --repo heyrishhletscode/IKdynamiconnect --verify-tag --title "v1.0.3 - Client feedback" --notes "Describe the actual changes and remaining limitations."
 ```
+
+## Publish the website on GitHub Pages
+
+Use only the approved GitHub repository and its `gh-pages` branch. The latest link is https://heyrishhletscode.github.io/IKdynamiconnect/ and saved website links use `/IKdynamiconnect/versions/vX.Y.Z/`. Public website versions begin at v1.0.2; older source tags remain intact.
+
+1. Build the current source version with `npm.cmd run build:pages`.
+2. Verify the static website using `PUBLIC_TEST_URL` and `pages.spec.ts`. Refresh screenshots, then commit/tag/push the source revision before publishing its website.
+3. On a fresh clone, create the separate publishing checkout once: `git clone --single-branch --branch gh-pages https://github.com/heyrishhletscode/IKdynamiconnect.git .publish`.
+4. Fetch the latest publication with `git -C .publish pull --ff-only`. Do not discard unexpected changes.
+5. Run `npm.cmd run prepare:pages`. It verifies the branch, clean checkout and output version, refuses an existing version directory, then adds only the new version and updates the latest/version-index pages.
+6. Review, commit and push the publication. Never force-push:
+
+```powershell
+git -C .publish add .
+git -C .publish commit -m "Publish website v1.0.3" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
+git -C .publish push origin gh-pages
+```
+
+7. Wait for GitHub Pages to build. Verify the actual HTTPS homepage, version URL, `version.json`, service deep links, globe and enquiry download. Add the verified website URL to the release notes.
+
+The public form creates a text download in the browser. No enquiry API, local data, credentials, source caches or dependencies are copied into the publication. `.publish`, `.pages-build` and `.pages-preview` stay outside source control on `main`.
 
 ## Public sharing
 
@@ -59,4 +80,4 @@ The repository is publicly readable, including source, tags, release notes and s
 
 Earlier corporate-account restrictions were resolved by the owner authorizing their personal `heyrishhletscode` account. Do not switch account, visibility or ownership without approval. Corporate-device access remains subject to the employer's SSO and device policies.
 
-A source repository URL is not a running website. The existing Node-hosted preview uses a local enquiry API. Public website hosting is not configured. A public static deployment needs a clearly labelled downloadable enquiry brief or an approved delivery backend; it must not claim that enquiries were sent when no delivery is configured.
+A source repository URL is not a running website; use the GitHub Pages links above to share the actual website. The local Node preview retains its local enquiry API. The public edition offers a clearly labelled downloadable brief and does not claim that enquiries were sent.

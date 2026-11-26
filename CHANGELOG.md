@@ -1,5 +1,19 @@
 # Website versions
 
+## v1.0.2 - 2026-11-27
+
+GitHub Pages website publication.
+
+- Added a static public edition with permanent version-prefixed pages and a stable latest link.
+- Kept the original local Node API and enquiry behavior intact.
+- Added browser-only downloadable enquiry briefs for the public website; no personal fields are uploaded or emailed.
+- Made logos, fonts, globe data, favicon and navigation work under the GitHub Pages version path.
+- Corrected Windows-generated static prefetch segment paths without altering framework dependencies.
+- Added static-site deep-link, asset, download and mobile checks; refreshed public-edition screenshots.
+- Added guarded publication tooling that refuses to overwrite a saved website version.
+
+Hosting is on GitHub Pages only. This remains a design-review preview with commercial contact details and live enquiry delivery pending.
+
 ## v1.0.1 - 2026-11-27
 
 Public GitHub version archive setup; no website design or runtime changes.

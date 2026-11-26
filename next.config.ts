@@ -1,11 +1,17 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+const staticPreview = process.env.NEXT_PUBLIC_STATIC_PREVIEW === "true";
+
 const config: NextConfig = {
   poweredByHeader: false,
-  outputFileTracingRoot: path.resolve(__dirname, ".."),
+  output: staticPreview ? "export" : undefined,
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "",
+  trailingSlash: staticPreview,
+  images: { unoptimized: staticPreview },
+  outputFileTracingRoot: process.env.NEXT_TRACE_ROOT ?? path.resolve(__dirname, ".."),
   experimental: { cpus: 2 },
-  async headers() {
+  headers: staticPreview ? undefined : async () => {
     return [{
       source: "/(.*)",
       headers: [
