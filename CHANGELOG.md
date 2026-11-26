@@ -1,5 +1,14 @@
 # Website versions
 
+## v1.0.1 - 2026-11-27
+
+Public GitHub version archive setup; no website design or runtime changes.
+
+- Uploaded the preserved `v1.0.0` source and annotated tag to the owner's public `heyrishhletscode/IKdynamiconnect` repository.
+- Recorded the GitHub-confirmed personal account and approved repository for future revisions.
+- Updated version retrieval and publishing instructions, keeping historical tags immutable.
+- Source versions and screenshots are shareable through GitHub. A publicly hosted live website is not configured.
+
 ## v1.0.0 - 2026-11-27
 
 First client-review baseline.
@@ -12,4 +21,4 @@ First client-review baseline.
 - Desktop and mobile visual snapshots in `previews`.
 - Production build, lint and all nine browser checks passed before this baseline.
 
-Launch limitations: enquiries are not emailed; provider relationships, contact information and commercial terms are awaiting approval. No public deployment has been made. The connected Enterprise Managed User account rejects public repository creation.
+Launch limitations: enquiries are not emailed; provider relationships, contact information and commercial terms are awaiting approval. At baseline creation, the corporate account blocked public repository creation. The source archive was subsequently uploaded through the owner's personal account; see v1.0.1. Public website hosting remains unconfigured.

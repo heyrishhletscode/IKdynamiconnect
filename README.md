@@ -4,9 +4,9 @@ An independent website in `dynamic-connect`. The existing cricket academy and ot
 
 ## Saved versions
 
-The first baseline is `v1.0.0`. Each delivered correction must receive its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the desktop/mobile snapshots in `previews`.
+The first design baseline is `v1.0.0`. Version `v1.0.1` records the public GitHub archive setup; the website design is unchanged. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the desktop/mobile snapshots in `previews`.
 
-Public GitHub upload and hosting are pending: the connected Enterprise Managed User account does not permit public repositories. The localhost preview below is not a public link.
+The source and saved versions are available in the public repository [heyrishhletscode/IKdynamiconnect](https://github.com/heyrishhletscode/IKdynamiconnect). GitHub provides a source-code archive, not a running website. The localhost preview below is not a public website link; public website hosting is not configured.
 
 ## Preview
 

@@ -17,6 +17,8 @@ The owner requires each delivered website revision and client-feedback correctio
 - Refresh `previews/desktop.png` and `previews/mobile.png` for visual changes. Keep synthetic test data, real enquiries, credentials, `.env` files, build caches and dependencies out of Git.
 - Validate the affected behavior before committing. Include the required Copilot co-author trailer.
 - Push the commit and its version tag to the owner's approved repository after each completed revision. Never force-push or move an existing version tag.
-- Public repositories and public version-preview links are requested. Do not bypass account or enterprise restrictions. If publishing is blocked, preserve the local version and clearly report that it is not uploaded or public.
+- The approved public repository is `https://github.com/heyrishhletscode/IKdynamiconnect`. Verify that remote writes authenticate as `heyrishhletscode`, the account name confirmed by GitHub. Do not use the corporate account or change repository ownership or visibility without approval.
+- Publish a GitHub release for each delivered version. Include a concise change summary and refreshed screenshots for visual revisions. Do not claim an upload succeeded until the remote commit and tag are verified.
+- Do not bypass account or enterprise restrictions. If publishing is blocked, preserve the local version and clearly report that it is not uploaded.
 - Keep a stable latest-preview URL and immutable per-version URLs once approved hosting is available. Do not describe localhost URLs or source-code links as publicly hosted websites.
 - To revise an earlier design, create a new branch from its tag; do not reset or overwrite the latest revision.
