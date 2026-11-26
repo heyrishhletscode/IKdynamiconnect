@@ -1,0 +1,32 @@
+{
+  "name": "ik-dynamic-connect",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1 --port 3010",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1 --port 3010",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint app components lib tests",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "three": "^0.180.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^22.18.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.180.0",
+    "eslint": "^9.37.0",
+    "eslint-config-next": "^16.0.0",
+    "sharp": "^0.34.0",
+    "typescript": "^5.9.0"
+  }
+}

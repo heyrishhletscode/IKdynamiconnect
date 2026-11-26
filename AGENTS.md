@@ -1,0 +1,22 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+## Client-feedback versioning
+
+The owner requires each delivered website revision and client-feedback correction to be saved as a retrievable version in GitHub. This rule applies to this Dynamic Connect project.
+
+- Preserve each delivered revision as a commit and a new annotated `vMAJOR.MINOR.PATCH` tag. Start with `v1.0.0`; use the next patch version for corrections and a minor version for substantial additions.
+- Update `package.json`, `package-lock.json` and `CHANGELOG.md` together. Describe the actual feedback addressed and any remaining launch limitations.
+- Refresh `previews/desktop.png` and `previews/mobile.png` for visual changes. Keep synthetic test data, real enquiries, credentials, `.env` files, build caches and dependencies out of Git.
+- Validate the affected behavior before committing. Include the required Copilot co-author trailer.
+- Push the commit and its version tag to the owner's approved repository after each completed revision. Never force-push or move an existing version tag.
+- Public repositories and public version-preview links are requested. Do not bypass account or enterprise restrictions. If publishing is blocked, preserve the local version and clearly report that it is not uploaded or public.
+- Keep a stable latest-preview URL and immutable per-version URLs once approved hosting is available. Do not describe localhost URLs or source-code links as publicly hosted websites.
+- To revise an earlier design, create a new branch from its tag; do not reset or overwrite the latest revision.

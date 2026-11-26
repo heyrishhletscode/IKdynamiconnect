@@ -1,0 +1,16 @@
+.next/
+node_modules/
+.local-data/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.env*
+out/
+.pages-build/
+.vercel/
+*.log
+*.pem
+*.key
+*.pfx
+.DS_Store
+Thumbs.db
