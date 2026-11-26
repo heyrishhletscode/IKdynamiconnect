@@ -19,8 +19,9 @@ export function HeroExperience() {
     return () => { delete document.documentElement.dataset.motion; };
   }, [paused, reduced]);
   return <div className="hero-visual">
-    <Globe paused={paused || reduced} />
-    <button className="motion-control" disabled={reduced} onClick={() => setPaused(!paused)} aria-label={reduced ? "Reduced motion enabled" : paused ? "Resume page motion" : "Pause page motion"}><Icon name={paused || reduced ? "play" : "pause"} /><span>{reduced ? "Reduced motion" : paused ? "Resume motion" : "Pause motion"}</span></button>
+    <Globe paused={paused || reduced}>
+      <button className="motion-control" disabled={reduced} onClick={() => setPaused(!paused)} aria-label={reduced ? "Reduced motion enabled" : paused ? "Resume page motion" : "Pause page motion"}><Icon name={paused || reduced ? "play" : "pause"} /><span>{reduced ? "Reduced motion" : paused ? "Resume motion" : "Pause motion"}</span></button>
+    </Globe>
   </div>;
 }
 

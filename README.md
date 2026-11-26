@@ -4,7 +4,7 @@ An independent website in `dynamic-connect`. The existing cricket academy and ot
 
 ## Saved versions
 
-The first design baseline is `v1.0.0`. Version `v1.0.1` records the public GitHub archive setup. Version `v1.0.2` adds the GitHub Pages website. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the desktop/mobile snapshots in `previews`.
+The first design baseline is `v1.0.0`. Version `v1.0.2` added GitHub Pages; `v1.0.3` introduces the globe-only opening and editable company introduction. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the desktop/mobile snapshots in `previews`.
 
 The source and saved versions are available in the public repository [heyrishhletscode/IKdynamiconnect](https://github.com/heyrishhletscode/IKdynamiconnect).
 
@@ -12,11 +12,20 @@ The source and saved versions are available in the public repository [heyrishhle
 
 - Latest website: https://heyrishhletscode.github.io/IKdynamiconnect/
 - Preserved v1.0.2 website: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.2/
+- Globe introduction edition: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.3/
 - Published website versions: https://heyrishhletscode.github.io/IKdynamiconnect/versions/
 
 GitHub Pages serves the `gh-pages` branch. The root redirects to the latest published version; version folders are never overwritten. Earlier v1.0.0/v1.0.1 snapshots remain available as source releases rather than hosted sites. No third-party hosting account is used.
 
 This is a public **design-review preview**, not a live sales/application service. The public form creates a downloadable text brief in the visitor's browser. It does not upload contact information, email the company or send anything to providers. The original local Node edition still supports local-only enquiry storage.
+
+### Edit the company introduction
+
+Scroll below the globe and choose **Edit this introduction**. Change the company text, founder name/title/message, founder portrait and up to six partner names/logos. Only use approved content and images you have permission to publish.
+
+**Save draft** stores a version-specific draft in that browser's local storage. Other visitors and the published version do not change. The page explicitly labels local drafts. **Download draft** exports `homepage-content.json` (including locally resized images); **Import draft** restores a validated file. **Reset to published** asks before discarding the browser draft. Storage and file errors are shown rather than silently losing edits.
+
+To publish an approved draft, replace `public\homepage-content.json` with the approved export, validate/build it and release a new version following `VERSIONING.md`. There are no GitHub credentials or live publishing controls in the public editor. Founder and partner fields start empty, with clearly labelled slots, rather than fabricated identities or affiliations.
 
 ## Preview
 
@@ -34,7 +43,7 @@ Open **http://127.0.0.1:3010**. The server binds only to this computer. `npm.cmd
 
 - Original blue, yellow and warm-white visual direction based on the supplied IK Dynamic Connect logo.
 - A real Three.js Earth with geographical land points, Indian network hub, drag rotation, hover/focus sector labels and touch-accessible links. A labelled static globe remains usable if WebGL is unavailable.
-- Native scrolling, subtle hero depth, sticky layered story cards, four sector pages, nested service navigation, service detail pages, keyboard-accessible telecom tabs and FAQs.
+- A globe-only opening with hover/tap/focus sector choices, native scrolling into the editable introduction, founder and partner areas, four sector pages, nested service navigation, service detail pages and FAQs.
 - Four top-level sectors: **Telecom**, **Cloud Services**, **Consultancy**, and **Banking & Fintech**. Banking and fintech are grouped to preserve the requested four-sector structure. Cloud offerings are also linked from Telecom.
 - Mobile layout, reduced-motion handling, a page-motion pause control, skip navigation, local fonts and page-specific metadata.
 - Local enquiry persistence with explicit consent, server validation, same-origin enforcement and bounded request bodies. Service selection follows the originating detail page.
@@ -56,7 +65,7 @@ This creates an isolated `.pages-build` with only application/configuration/publ
 For a local static check, run `python -m http.server 3011 --bind 127.0.0.1 --directory .pages-preview` in one terminal. In another:
 
 ```powershell
-$env:PUBLIC_TEST_URL = 'http://127.0.0.1:3011/IKdynamiconnect/versions/v1.0.2'
+$env:PUBLIC_TEST_URL = 'http://127.0.0.1:3011/IKdynamiconnect/versions/v1.0.3'
 npx.cmd playwright test pages.spec.ts
 ```
 
@@ -70,6 +79,12 @@ The following references informed interaction and information architecture, not 
 - [AWS](https://aws.amazon.com/): product discovery organised around requirements and clear next steps.
 - [Stripe](https://stripe.com/in): layered technical visuals and distinct product stories.
 - [Accenture](https://www.accenture.com/en): editorial scale and people-first consultancy storytelling.
+- [Razorpay Sprint 2026](https://razorpay.com/sprint/26): chapter-based discovery and distinct product groupings.
+- [Mercury Command](https://mercury.com/command): focused entry, staged interaction and clear control over actions.
+- [Lando Norris](https://landonorris.com/): an immersive object-led entrance and a separate personal-story section.
+- [Shopify Spring 2026](https://www.shopify.com/editions/spring2026): paced scrolling and navigable topic chapters.
+
+The new homepage uses only these presentation patterns; IK Dynamic Connect remains focused on Telecom, Cloud, Consultancy and Banking & Fintech. No reference-site imagery, signatures, financial products or AI capabilities are presented as the company's own.
 
 ## Asset provenance
 

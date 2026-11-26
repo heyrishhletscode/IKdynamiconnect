@@ -4,25 +4,26 @@ import { readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { sectors } from "../lib/sectors";
 
-test("globe renders, sector links expand, motion pauses, and telecom tabs work", async ({ page }) => {
+test("globe-only opening reveals sectors on hover and pauses motion", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A world ofpossibilities.Connected.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("IK Dynamic Connect");
   await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
   await expect(page.locator(".globe-label")).toHaveCount(4);
-  await page.locator(".globe-canvas").hover();
-  await expect(page.locator(".globe-label-telecom small")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".globe-label-telecom")).not.toBeVisible();
+  expect(await page.locator("#about").evaluate((element) => element.getBoundingClientRect().top)).toBeGreaterThanOrEqual(970);
+  const globe = await page.locator(".globe-canvas").boundingBox();
+  expect(globe).not.toBeNull();
+  await page.mouse.move(globe!.x + globe!.width / 2, globe!.y + globe!.height / 2);
+  await expect(page.locator(".globe-label-telecom")).toBeVisible();
+  await expect(page.locator(".globe-core")).toHaveCSS("scale", "1.055");
   await page.getByRole("button", { name: "Pause page motion" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-motion", "paused");
-  await page.getByRole("tab", { name: "Business mobility" }).click();
-  await expect(page.getByRole("tabpanel")).toContainText("Your team.");
-  await page.getByRole("tab", { name: "Business mobility" }).press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Cloud telephony" })).toBeFocused();
-  await expect(page.getByRole("tabpanel")).toContainText("Every call.");
-  await page.getByRole("tab", { name: "Cloud telephony" }).press("Home");
-  await expect(page.getByRole("tabpanel")).toContainText("Small SIM.");
+  await page.keyboard.press("Escape");
+  await page.mouse.move(0, 0);
+  await expect(page.locator(".globe-label-telecom")).not.toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({ path: "test-results/desktop-home.png", fullPage: true });
   expect(errors).toEqual([]);
@@ -45,7 +46,7 @@ test("all sectors and services have dedicated pages, unknown routes return 404",
 
 test("nested telecom navigation reaches consumer plans and preserves enquiry selection", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Our sectors" }).click();
+  await page.getByRole("button", { name: "Our sectors", exact: true }).click();
   await page.locator(".mega-sector").filter({ has: page.locator(".mega-title", { hasText: "Telecom" }) }).getByText("Postpaid mobility", { exact: true }).click();
   await page.locator("#sector-menu").getByRole("link", { name: "Consumer postpaid plans" }).click();
   await expect(page).toHaveURL(/\/sectors\/telecom\/consumer-plans$/);
@@ -117,10 +118,11 @@ test("mobile navigation, layout and reduced motion stay usable", async ({ page }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-motion", "paused");
+  await page.locator(".globe-canvas").focus();
   await expect(page.getByRole("button", { name: "Reduced motion enabled" })).toBeDisabled();
   await expect(page.locator(".globe-label-cloud")).toBeVisible();
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("button", { name: "Our sectors" }).click();
+  await page.getByRole("button", { name: "Our sectors", exact: true }).click();
   await page.locator("#sector-menu").getByRole("link", { name: "Cloud Services", exact: true }).click();
   await expect(page).toHaveURL(/\/sectors\/cloud$/);
   for (const url of ["/", "/sectors/telecom", "/sectors/fintech", "/contact?sector=fintech", "/sectors/cloud/aws"]) {
@@ -154,8 +156,9 @@ test("WebGL failure keeps the sector journey usable", async ({ page }) => {
     } as typeof original;
   });
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Static globe · explore sectors" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Static globe: explore our sectors" })).toBeVisible();
   await expect(page.locator(".globe-fallback")).not.toHaveClass(/is-hidden/);
+  await page.getByRole("button", { name: "Static globe: explore our sectors" }).focus();
   await page.locator(".globe-label-cloud").click();
   await expect(page).toHaveURL(/\/sectors\/cloud$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your ambition. Without the ceiling.");

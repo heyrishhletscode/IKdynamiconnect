@@ -1,5 +1,18 @@
 # Website versions
 
+## v1.0.3 - 2026-11-27
+
+Globe-only entrance and editable company introduction.
+
+- Kept the existing header navigation and four sector icons.
+- Replaced the opening copy/cards with a large floating globe; hover, focus or tap reveals the sector choices and gently enlarges the globe.
+- Added a scroll-led company introduction, founder portrait/message area and partner-logo slots without inventing official identities or affiliations.
+- Added per-version browser-local drafts, validated JSON import/export, and local photo/logo preparation. Draft edits never update other visitors' pages automatically.
+- Preserved reduced-motion, pause, keyboard, touch and static-globe fallback behavior.
+- Used Razorpay Sprint 2026, Mercury Command, Lando Norris and Shopify Spring 2026 as storytelling/interaction references, without reusing their artwork or copy.
+
+Founder and partner content awaits approved material. Public edits remain local drafts; publication still requires a new GitHub version.
+
 ## v1.0.2 - 2026-11-27
 
 GitHub Pages website publication.

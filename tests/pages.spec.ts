@@ -15,7 +15,10 @@ test("public globe, assets and navigation remain inside the versioned website", 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(url());
   await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
+  await page.locator(".globe-canvas").focus();
   await page.getByRole("button", { name: "Pause page motion" }).click();
+  await page.keyboard.press("Escape");
+  await page.mouse.move(0, 0);
   const outsideVersion = await page.locator("a[href]").evaluateAll((links, base) => {
     const root = new URL(base);
     return links.map((link) => (link as HTMLAnchorElement).href).filter((href) => {
@@ -26,6 +29,7 @@ test("public globe, assets and navigation remain inside the versioned website", 
   expect(outsideVersion).toEqual([]);
   await expect(page.locator(".footer-bottom")).toContainText("Public design preview");
   await page.screenshot({ path: "test-results/pages-desktop.png", fullPage: true });
+  await page.locator(".globe-canvas").hover();
   await page.locator(".globe-label-telecom").click();
   await expect(page).toHaveURL(url("/sectors/telecom/"));
   await page.reload();
@@ -89,6 +93,9 @@ test("public mobile layout, reduced motion and contact labels remain usable", as
   await expect(page.getByText("Your enquiry stays on your device")).toBeVisible();
   await page.goto(url());
   await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
+  await page.locator(".globe-canvas").focus();
   await expect(page.getByRole("button", { name: "Reduced motion enabled" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: "test-results/pages-mobile.png", fullPage: true });
 });

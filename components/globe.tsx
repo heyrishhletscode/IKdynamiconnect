@@ -6,12 +6,16 @@ import { sectors } from "@/lib/sectors";
 import { assetUrl } from "@/lib/site";
 import { Icon } from "./icon";
 
-export function Globe({ paused }: { paused: boolean }) {
-  const mount = useRef<HTMLDivElement>(null);
+export function Globe({ paused, children }: { paused: boolean; children?: React.ReactNode }) {
+  const mount = useRef<HTMLButtonElement>(null);
+  const dragged = useRef(false);
   const animationPaused = useRef(paused);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const revealed = expanded || hovered || focused;
   useEffect(() => { animationPaused.current = paused; }, [paused]);
 
   useEffect(() => {
@@ -39,7 +43,7 @@ export function Globe({ paused }: { paused: boolean }) {
       host.appendChild(renderer.domElement);
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-      camera.position.z = 4.65;
+      camera.position.z = 4.1;
       const world = new THREE.Group();
       world.rotation.set(0.13, -0.95, -0.12);
       scene.add(world);
@@ -120,6 +124,7 @@ export function Globe({ paused }: { paused: boolean }) {
         if (!width || !height) return;
         renderer.setSize(width, height);
         camera.aspect = width / height;
+        camera.position.z = 4.1 / Math.min(1, camera.aspect);
         camera.updateProjectionMatrix();
         renderer.render(scene, camera);
       });
@@ -136,13 +141,16 @@ export function Globe({ paused }: { paused: boolean }) {
       let userRotation = 0;
       let dirty = true;
       const pointerDown = (event: PointerEvent) => {
+        if (event.button !== 0) return;
         dragging = true;
+        dragged.current = false;
         lastX = event.clientX;
         host.setPointerCapture(event.pointerId);
       };
       const pointerMove = (event: PointerEvent) => {
         if (!dragging) return;
         const change = (event.clientX - lastX) * 0.006;
+        if (Math.abs(event.clientX - lastX) > 2) dragged.current = true;
         world.rotation.y += change;
         userRotation += change;
         dirty = true;
@@ -207,18 +215,37 @@ export function Globe({ paused }: { paused: boolean }) {
     return () => { disposed = true; controller.abort(); cleanup?.(); };
   }, []);
 
-  return <div className={`globe-experience ${expanded ? "is-expanded" : ""}`}>
-    <div className="globe-halo" />
-    <div className="orbital orbital-one" /><div className="orbital orbital-two" />
-    <span className="orbit-dot orbit-dot-one" /><span className="orbit-dot orbit-dot-two" />
-    <div className={`globe-fallback ${ready ? "is-hidden" : ""}`} aria-hidden="true"><div /><div /><div /></div>
-    <div ref={mount} className={`globe-canvas ${ready ? "is-ready" : ""}`} role="img" aria-label="Rotating three-dimensional Earth with network connections from India. Drag horizontally to rotate." />
-    <div className="globe-links" aria-label="Explore our four sectors">
-      {sectors.map((sector) => <Link href={`/sectors/${sector.id}`} className={`globe-label globe-label-${sector.id}`} key={sector.id}>
-        <span className={`label-icon theme-${sector.id}`}><Icon name={sector.id} /></span><span><small>EXPLORE SECTOR {sector.number}</small><strong>{sector.shortName}</strong></span><Icon name="arrow" />
+  return <div className={`globe-experience ${revealed ? "is-revealed" : ""}`}
+    onPointerLeave={() => setHovered(false)}
+    onFocus={() => setFocused(true)}
+    onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) { setFocused(false); setExpanded(false); }
+    }}
+    onKeyDown={(event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setExpanded(false); setHovered(false); setFocused(false);
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      }
+    }}>
+    <div className="globe-core">
+      <div className="globe-halo" />
+      <div className="orbital orbital-one" /><div className="orbital orbital-two" />
+      <span className="orbit-dot orbit-dot-one" /><span className="orbit-dot orbit-dot-two" />
+      <div className={`globe-fallback ${ready ? "is-hidden" : ""}`} aria-hidden="true"><div /><div /><div /></div>
+      <button ref={mount} className={`globe-canvas ${ready ? "is-ready" : ""}`} type="button"
+        aria-label={failed ? "Static globe: explore our sectors" : "Explore our sectors"}
+        aria-expanded={revealed} aria-controls="globe-sector-links" aria-describedby="globe-instructions"
+        onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
+        onClick={(event) => { if (event.detail === 0 || !dragged.current) setExpanded(!expanded); }} />
+    </div>
+    <span id="globe-instructions" className="visually-hidden">Hover, tap or focus the globe to reveal four sectors. Drag horizontally to rotate. Press Escape to close the choices.</span>
+    <div id="globe-sector-links" className="globe-links" aria-label="Explore our four sectors" aria-hidden={!revealed}>
+      {sectors.map((sector) => <Link href={`/sectors/${sector.id}`} tabIndex={revealed ? 0 : -1} className={`globe-label globe-label-${sector.id}`} key={sector.id}>
+        <span className={`label-icon theme-${sector.id}`}><Icon name={sector.id} /></span><strong>{sector.shortName}</strong><Icon name="arrow" />
       </Link>)}
     </div>
-    <div className="globe-coordinate"><span />CONNECTED BY POSSIBILITY</div>
-    <button className="globe-explore" onClick={() => setExpanded(!expanded)} aria-pressed={expanded}><Icon name="globe" />{failed ? "Static globe · explore sectors" : "Hover to explore · drag to rotate"}<Icon name="spark" /></button>
+    {failed && <p className="globe-render-notice" role="status">Static globe preview. All sectors remain available.</p>}
+    {children}
   </div>;
 }
