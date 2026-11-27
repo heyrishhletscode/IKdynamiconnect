@@ -1,0 +1,2 @@
+:HL["/IKdynamiconnect/versions/v1.0.7/_next/static/css/aed024957928bb46.css","style"]
+0:{"tree":{"name":"","param":null,"prefetchHints":4176,"slots":{"children":{"name":"sectors","param":null,"prefetchHints":4192,"slots":{"children":{"name":"sector","param":{"type":"d","key":"fintech","siblings":[]},"prefetchHints":4192,"slots":{"children":{"name":"service","param":{"type":"d","key":"insurance","siblings":[]},"prefetchHints":4192,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}}}}}}}},"staleTime":300,"buildId":"Vdw0Z_iyhsZkPKGVrrQpI"}
