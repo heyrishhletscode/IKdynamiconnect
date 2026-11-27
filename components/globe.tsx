@@ -7,7 +7,13 @@ import { sectors } from "@/lib/sectors";
 import { assetUrl } from "@/lib/site";
 import { Icon } from "./icon";
 
-export function Globe({ paused, children }: { paused: boolean; children?: React.ReactNode }) {
+export function Globe({ paused, progress, travelling, onUnavailable, children }: {
+  paused: boolean;
+  progress: React.RefObject<number>;
+  travelling: boolean;
+  onUnavailable: () => void;
+  children?: React.ReactNode;
+}) {
   const mount = useRef<HTMLButtonElement>(null);
   const dragged = useRef(false);
   const animationPaused = useRef(paused);
@@ -16,7 +22,7 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
   const [expanded, setExpanded] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const revealed = expanded || hovered || focused;
+  const revealed = !travelling && (expanded || hovered || focused);
   useEffect(() => { animationPaused.current = paused; }, [paused]);
 
   useEffect(() => {
@@ -24,14 +30,14 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
     if (!host) return;
     let disposed = false;
     let cleanup: (() => void) | undefined;
-    let brandTexture: import("three").Texture | undefined;
+    const textures: import("three").Texture[] = [];
     const controller = new AbortController();
 
     async function init() {
-      const [THREE, response, { DecalGeometry }] = await Promise.all([
+      const [THREE, response, { createEngravedGlobe, globeLocation, INDIA, smoothRange }] = await Promise.all([
         import("three"),
         fetch(assetUrl("/land-points.json"), { signal: controller.signal }),
-        import("three/addons/geometries/DecalGeometry.js")
+        import("@/lib/globe-journey")
       ]);
       if (!response.ok) throw new Error("The globe map could not be loaded.");
       const coordinates: unknown = await response.json();
@@ -39,9 +45,8 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
         throw new Error("The globe map has invalid coordinates.");
       }
       if (disposed || !host) return;
-      brandTexture = await new THREE.TextureLoader().loadAsync(assetUrl("/brand-seal.png"));
-      if (disposed) { brandTexture.dispose(); brandTexture = undefined; return; }
-      brandTexture.colorSpace = THREE.SRGBColorSpace;
+      const engraving = await new THREE.ImageLoader().loadAsync(assetUrl("/brand-engraving.png"));
+      if (disposed) return;
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
       renderer.setClearColor(0x000000, 0);
@@ -55,38 +60,18 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
       scene.add(world);
       const geometries: InstanceType<typeof THREE.BufferGeometry>[] = [];
       const materials: InstanceType<typeof THREE.Material>[] = [];
+      const lineMaterials: { material: InstanceType<typeof THREE.LineBasicMaterial>; opacity: number }[] = [];
+      const art = createEngravedGlobe(engraving, coordinates);
+      textures.push(art.map, art.bumpMap);
       const sphereGeometry = new THREE.SphereGeometry(1, 64, 64);
       const sphereMaterial = new THREE.MeshPhongMaterial({
-        color: 0x142d9f, shininess: 18, specular: 0x2546b4
+        map: art.map, bumpMap: art.bumpMap, bumpScale: 0.055,
+        shininess: 20, specular: 0x2546b4, transparent: true
       });
       geometries.push(sphereGeometry);
       materials.push(sphereMaterial);
       world.add(new THREE.Mesh(sphereGeometry, sphereMaterial));
 
-      // Project the supplied seal onto a curved surface in globe-local coordinates.
-      const sealNormal = new THREE.Vector3(0.80, 0.12, 0.59).normalize();
-      const sealOrientation = new THREE.Euler().setFromQuaternion(
-        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), sealNormal)
-      );
-      const sealGeometry = new DecalGeometry(
-        new THREE.Mesh(sphereGeometry, sphereMaterial),
-        sealNormal.clone(), sealOrientation, new THREE.Vector3(0.70, 0.70, 0.4)
-      );
-      const sealPositions = sealGeometry.getAttribute("position");
-      const surfacePoint = new THREE.Vector3();
-      for (let index = 0; index < sealPositions.count; index++) {
-        surfacePoint.fromBufferAttribute(sealPositions, index).normalize().multiplyScalar(1.018);
-        sealPositions.setXYZ(index, surfacePoint.x, surfacePoint.y, surfacePoint.z);
-      }
-      sealGeometry.computeVertexNormals();
-      brandTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-      const sealMaterial = new THREE.MeshPhongMaterial({
-        map: brandTexture, transparent: true, opacity: 0.96, shininess: 12,
-        depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
-      });
-      geometries.push(sealGeometry);
-      materials.push(sealMaterial);
-      world.add(new THREE.Mesh(sealGeometry, sealMaterial));
       scene.add(new THREE.AmbientLight(0x9aaeff, 1.5));
       const light = new THREE.DirectionalLight(0xffffff, 2);
       light.position.set(-3, 4, 5);
@@ -95,18 +80,19 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
       edgeLight.position.set(3, -2, -1);
       scene.add(edgeLight);
 
-      const pointGeometry = new THREE.BufferGeometry();
-      pointGeometry.setAttribute("position", new THREE.Float32BufferAttribute(coordinates.map((point) => point * 1.007), 3));
-      const pointMaterial = new THREE.PointsMaterial({ color: 0xc4d8ff, size: 0.022, sizeAttenuation: true });
-      geometries.push(pointGeometry);
-      materials.push(pointMaterial);
-      world.add(new THREE.Points(pointGeometry, pointMaterial));
+      geometries.push(art.geometry);
+      materials.push(art.material);
+      const particles = new THREE.Points(art.geometry, art.material);
+      particles.frustumCulled = false;
+      particles.renderOrder = 2;
+      world.add(particles);
 
       function line(points: InstanceType<typeof THREE.Vector3>[], color: number, opacity: number, parent = world) {
         const geometry = new THREE.BufferGeometry().setFromPoints(points);
         const material = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
         geometries.push(geometry);
         materials.push(material);
+        lineMaterials.push({ material, opacity });
         parent.add(new THREE.Line(geometry, material));
       }
       for (let latitude = -60; latitude <= 60; latitude += 20) {
@@ -124,19 +110,14 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
         }), 0x9ebeff, 0.16);
       }
 
-      const location = (lat: number, lon: number) => new THREE.Vector3(
-        Math.cos(lat * Math.PI / 180) * Math.sin(lon * Math.PI / 180),
-        Math.sin(lat * Math.PI / 180),
-        Math.cos(lat * Math.PI / 180) * Math.cos(lon * Math.PI / 180)
-      );
-      const hub = location(22, 78);
+      const hub = globeLocation(INDIA.latitude, INDIA.longitude);
       const destinations = [[51, 0], [1, 104], [36, 139], [-26, 28], [40, -74], [25, 55]];
       const nodeGeometry = new THREE.SphereGeometry(0.019, 12, 12);
-      const nodeMaterial = new THREE.MeshBasicMaterial({ color: 0xf4ed59 });
+      const nodeMaterial = new THREE.MeshBasicMaterial({ color: 0xf4ed59, transparent: true });
       geometries.push(nodeGeometry);
       materials.push(nodeMaterial);
       for (const [lat, lon] of destinations) {
-        const destination = location(lat, lon);
+        const destination = globeLocation(lat, lon);
         const points = Array.from({ length: 81 }, (_, i) => {
           const t = i / 80;
           return hub.clone().lerp(destination, t).normalize().multiplyScalar(1.015 + Math.sin(t * Math.PI) * 0.19);
@@ -148,16 +129,34 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
       }
       const hubNode = new THREE.Mesh(new THREE.SphereGeometry(0.028, 16, 16), nodeMaterial);
       geometries.push(hubNode.geometry);
-      hubNode.position.copy(hub.multiplyScalar(1.025));
+      hubNode.position.copy(hub.clone().multiplyScalar(1.025));
       world.add(hubNode);
+      const pulseGeometry = new THREE.TorusGeometry(0.045, 0.0018, 8, 100);
+      const pulseMaterial = new THREE.MeshBasicMaterial({ color: 0xf7e17d, transparent: true, opacity: 0, depthWrite: false });
+      const pulse = new THREE.Mesh(pulseGeometry, pulseMaterial);
+      pulse.position.copy(hub.clone().multiplyScalar(1.055));
+      pulse.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), hub);
+      pulse.renderOrder = 3;
+      world.add(pulse);
+      geometries.push(pulseGeometry);
+      materials.push(pulseMaterial);
+      const idleRotation = world.quaternion.clone();
+      const indiaRotation = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(INDIA.latitude * Math.PI / 180, -INDIA.longitude * Math.PI / 180, 0)
+      );
+      let baseCameraZ = 4.1;
+      let travel = 0;
+      let dirty = true;
       const resize = new ResizeObserver(() => {
         const { width, height } = host.getBoundingClientRect();
         if (!width || !height) return;
         renderer.setSize(width, height);
         camera.aspect = width / height;
-        camera.position.z = 4.1 / Math.min(1, camera.aspect);
+        baseCameraZ = 4.1 / Math.min(1, camera.aspect);
+        art.material.uniforms.uViewport.value = height;
+        art.material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
         camera.updateProjectionMatrix();
-        renderer.render(scene, camera);
+        dirty = true;
       });
       resize.observe(host);
       let visible = true;
@@ -170,9 +169,8 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
       let lastTime = 0;
       let driftTime = 0;
       let userRotation = 0;
-      let dirty = true;
       const pointerDown = (event: PointerEvent) => {
-        if (event.button !== 0) return;
+        if (event.button !== 0 || progress.current > 0.03) return;
         dragging = true;
         dragged.current = false;
         lastX = event.clientX;
@@ -194,6 +192,7 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
         event.preventDefault();
         setReady(false);
         setFailed(true);
+        onUnavailable();
         cancelAnimationFrame(frame);
       };
       host.addEventListener("pointerdown", pointerDown);
@@ -208,11 +207,31 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
         const delta = Math.min((time - lastTime) / 1000, 0.04);
         lastTime = time;
         if (document.hidden || !visible) return;
-        if (!dragging && !hover && !animationPaused.current) {
+        const previousTravel = travel;
+        const target = animationPaused.current ? 0 : progress.current;
+        travel = animationPaused.current ? 0 : travel + (target - travel) * (1 - Math.exp(-delta * 10));
+        if (Math.abs(target - travel) < 0.0001) travel = target;
+        if (travel !== previousTravel) dirty = true;
+        if (travel === 0 && !dragging && !hover && !animationPaused.current) {
           driftTime += delta;
           world.rotation.y = -0.95 + userRotation + Math.sin(driftTime * 0.09) * 0.3;
           dirty = true;
         }
+        if (travel === 0) idleRotation.copy(world.quaternion);
+        const focus = smoothRange(0.015, 0.5, travel);
+        const burst = smoothRange(0.36, 0.98, travel);
+        world.quaternion.slerpQuaternions(idleRotation, indiaRotation, focus);
+        camera.position.z = THREE.MathUtils.lerp(baseCameraZ, 1 + 1.6 / Math.min(1, camera.aspect), focus);
+        sphereMaterial.opacity = 1 - smoothRange(0.06, 0.64, burst);
+        sphereMaterial.depthWrite = sphereMaterial.opacity > 0.98;
+        art.material.uniforms.uBurst.value = burst;
+        art.material.uniforms.uOpacity.value = 1 - smoothRange(0.65, 1, burst);
+        const networkOpacity = 1 - smoothRange(0.04, 0.4, burst);
+        lineMaterials.forEach(({ material, opacity }) => { material.opacity = opacity * networkOpacity; });
+        nodeMaterial.opacity = networkOpacity;
+        hubNode.scale.setScalar(1);
+        pulse.scale.setScalar(1 + burst * 42);
+        pulseMaterial.opacity = Math.sin(Math.PI * burst) * (1 - smoothRange(0.65, 1, burst)) * 0.8;
         if (dirty) {
           renderer.render(scene, camera);
           dirty = false;
@@ -232,8 +251,7 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
         renderer.domElement.removeEventListener("webglcontextlost", contextLost);
         geometries.forEach((geometry) => geometry.dispose());
         materials.forEach((material) => material.dispose());
-        brandTexture?.dispose();
-        brandTexture = undefined;
+        textures.forEach((texture) => texture.dispose());
         renderer.dispose();
         renderer.domElement.remove();
       };
@@ -243,14 +261,14 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
       if (disposed) return;
       console.error("Globe unavailable:", error);
       cleanup?.();
-      brandTexture?.dispose();
-      brandTexture = undefined;
+      if (!cleanup) textures.forEach((texture) => texture.dispose());
       setFailed(true);
+      onUnavailable();
     });
     return () => { disposed = true; controller.abort(); cleanup?.(); };
-  }, []);
+  }, [progress, onUnavailable]);
 
-  return <div className={`globe-experience ${revealed ? "is-revealed" : ""}`}
+  return <div className={`globe-experience ${revealed ? "is-revealed" : ""} ${travelling ? "is-travelling" : ""}`}
     onPointerLeave={() => setHovered(false)}
     onFocus={() => setFocused(true)}
     onBlur={(event) => {
@@ -267,14 +285,15 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
       <div className="globe-halo" />
       <div className="orbital orbital-one" /><div className="orbital orbital-two" />
       <span className="orbit-dot orbit-dot-one" /><span className="orbit-dot orbit-dot-two" />
-      <div className={`globe-fallback ${ready ? "is-hidden" : ""}`} aria-hidden="true"><div /><div /><div /><Image className="fallback-seal" src={assetUrl("/brand-seal.png")} width={220} height={220} unoptimized alt="" /></div>
-      <button ref={mount} className={`globe-canvas ${ready ? "is-ready" : ""}`} type="button"
+      <div className={`globe-fallback ${ready ? "is-hidden" : ""}`} aria-hidden="true"><div /><div /><div /><Image className="fallback-seal fallback-engraving" src={assetUrl("/brand-engraving.png")} width={220} height={220} unoptimized alt="" /></div>
+      <button ref={mount} className={`globe-canvas ${ready ? "is-ready" : ""}`} type="button" disabled={travelling}
         aria-label={failed ? "Static globe: explore our sectors" : "Explore our sectors"}
         aria-expanded={revealed} aria-controls="globe-sector-links" aria-describedby="globe-instructions"
         onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
         onClick={(event) => { if (event.detail === 0 || !dragged.current) setExpanded(!expanded); }} />
     </div>
-    <span id="globe-instructions" className="visually-hidden">Hover, tap or focus the globe to reveal four sectors. Drag horizontally to rotate. Press Escape to close the choices.</span>
+    <span id="globe-instructions" className="visually-hidden">Hover, tap or focus the globe to reveal four sectors. Drag horizontally to rotate. Scroll to travel into India and reveal the company introduction. Press Escape to close the choices.</span>
+    <div className="india-caption" aria-hidden="true"><span />INDIA<small>22° N / 78° E</small></div>
     <div id="globe-sector-links" className="globe-links" aria-label="Explore our four sectors" aria-hidden={!revealed}>
       {sectors.map((sector) => <Link href={`/sectors/${sector.id}`} tabIndex={revealed ? 0 : -1} className={`globe-label globe-label-${sector.id} theme-${sector.id}`} key={sector.id}>
         <span className="sector-orbit-icon"><Icon name={sector.id} /></span>

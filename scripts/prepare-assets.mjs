@@ -19,6 +19,28 @@ if (process.argv[2]) {
   await sharp(seal).composite([{ input: sealMask, blend: "dest-in" }]).png().toFile(path.join(publicDir, "brand-seal.png"));
 }
 
+const { data: sealPixels, info: sealInfo } = await sharp(path.join(publicDir, "brand-seal.png"))
+  .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+for (let y = 0; y < sealInfo.height; y++) {
+  for (let x = 0; x < sealInfo.width; x++) {
+    const offset = (y * sealInfo.width + x) * 4;
+    const [red, green, blue, alpha] = sealPixels.subarray(offset, offset + 4);
+    const central = Math.hypot(x - 256, y - 267) < 135;
+    const yellow = central ? Math.max(0, Math.min(1, (Math.min(red, green) - blue - 35) / 75)) : 0;
+    sealPixels[offset] = 239;
+    sealPixels[offset + 1] = 218;
+    sealPixels[offset + 2] = 111;
+    sealPixels[offset + 3] = Math.round(alpha * yellow);
+  }
+}
+const croppedMark = await sharp(sealPixels, { raw: { width: sealInfo.width, height: sealInfo.height, channels: 4 } })
+  .extract({ left: 110, top: 125, width: 292, height: 292 }).png().toBuffer();
+const trimmedMark = await sharp(croppedMark).trim().png().toBuffer();
+await sharp(trimmedMark)
+  .resize(328, 328, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+  .extend({ top: 16, bottom: 16, left: 16, right: 16, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+  .png().toFile(path.join(publicDir, "brand-engraving.png"));
+
 const land = JSON.parse(await fs.readFile(path.join(publicDir, "world-land.geojson"), "utf8"));
 const polygons = land.features.flatMap((feature) => feature.geometry.type === "Polygon"
   ? [feature.geometry.coordinates]

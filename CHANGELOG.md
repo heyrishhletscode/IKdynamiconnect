@@ -1,5 +1,16 @@
 # Website versions
 
+## v1.0.5 - 2026-11-27
+
+Engraved globe and India particle reveal.
+
+- Removed the circular logo decal. The supplied IK monogram is now part of the globe's color/relief maps and geographic dot field, with recessed surface lettering.
+- Added a pinned, scroll-scrubbed journey that rotates toward 22 N / 78 E in India, zooms in, and breaks the surface into a GPU-driven outward particle wave.
+- The company introduction slides into view during the breakup. Scrolling back reassembles the globe; native scrolling is never intercepted.
+- Sector choices remain available at the start and through the header, and are hidden during the journey to avoid invisible focus targets.
+- Reduced motion and unavailable WebGL use the shorter static entrance. Pausing motion retains a readable, non-animated path to the introduction.
+- Preserved the reading watermark, editable company/founder/partner drafts, service pages and earlier versions.
+
 ## v1.0.4 - 2026-11-27
 
 Branded globe and kinetic introduction.

@@ -188,3 +188,33 @@
 }
 [data-motion=paused] .globe-gateway .hero-visual{transform:none;opacity:1}
 [data-motion=paused] .intro-title-line,[data-motion=paused] .intro-reading-chapter{animation:none!important;translate:none;opacity:1}
+
+.globe-gateway{height:calc(190svh - 88px);min-height:0;display:block;z-index:1}
+.globe-gateway .hero-visual{position:sticky;top:88px;height:calc(100svh - 88px);max-height:none;margin:0 auto;transform:none;opacity:1}
+.globe-gateway+.company-introduction{margin-top:-60svh}
+.globe-gateway .fallback-engraving{border-radius:0;opacity:.72;filter:drop-shadow(0 2px 1px #091856)}
+.globe-gateway .globe-core .orbital,.globe-gateway .globe-core .orbit-dot{opacity:var(--journey-halo,1)}
+.globe-gateway .globe-halo{opacity:var(--journey-halo,1)}
+.globe-gateway .is-travelling .globe-core{animation-play-state:paused;scale:1}
+.globe-gateway .is-travelling .globe-canvas{clip-path:none;border-radius:0;cursor:default}
+.india-caption{position:absolute;top:33%;left:50%;translate:-50% 0;z-index:4;opacity:var(--india-caption,0);pointer-events:none;display:flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid #e4da7d8a;border-radius:30px;background:#13286abf;color:#fff3a6;box-shadow:0 5px 25px #1524501a;font-size:11px;font-weight:700;letter-spacing:2px;white-space:nowrap}
+.india-caption>span{width:5px;height:5px;background:#f2e879;border-radius:50%}.india-caption>small{font-size:7px;font-weight:500;letter-spacing:1px;color:#d2dfff}
+.globe-gateway[data-scene-static=true]{height:calc(100svh - 88px);min-height:560px}
+.globe-gateway[data-scene-static=true] .hero-visual{position:relative;top:0}
+.globe-gateway[data-scene-static=true]+.company-introduction{margin-top:-22px}
+@media(max-width:650px){
+  .globe-gateway{height:calc(190svh - 73px)}
+  .globe-gateway .hero-visual{top:73px;height:calc(100svh - 73px)}
+  .globe-gateway[data-scene-static=true]{height:calc(100svh - 73px);min-height:445px}
+  .globe-gateway[data-scene-static=true]+.company-introduction{margin-top:-15px}
+  .india-caption{top:32%;font-size:9px;gap:7px;padding:9px 12px}.india-caption>small{font-size:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  .globe-gateway{height:calc(100svh - 88px);min-height:560px}
+  .globe-gateway .hero-visual{position:relative;top:0}
+  .globe-gateway+.company-introduction{margin-top:-22px}
+}
+@media(max-width:650px) and (prefers-reduced-motion:reduce){
+  .globe-gateway{height:calc(100svh - 73px);min-height:445px}
+  .globe-gateway+.company-introduction{margin-top:-15px}
+}

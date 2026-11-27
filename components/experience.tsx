@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Globe } from "./globe";
 import { Icon } from "./icon";
 
@@ -27,8 +27,13 @@ export function IntroductionMotionControl() {
 }
 
 export function HeroExperience() {
+  const visual = useRef<HTMLDivElement>(null);
+  const progress = useRef(0);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [travelling, setTravelling] = useState(false);
+  const onUnavailable = useCallback(() => setUnavailable(true), []);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReduced(preference.matches);
@@ -50,8 +55,39 @@ export function HeroExperience() {
     window.addEventListener(motionToggle, toggle);
     return () => window.removeEventListener(motionToggle, toggle);
   }, [reduced]);
-  return <div className="hero-visual">
-    <Globe paused={paused || reduced}>
+  useEffect(() => {
+    const section = visual.current?.closest<HTMLElement>(".globe-gateway");
+    const stage = visual.current;
+    if (!section || !stage) return;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        section.dataset.sceneStatic = String(reduced || unavailable);
+        const header = document.querySelector(".site-header")?.getBoundingClientRect().height ?? 88;
+        const bounds = section.getBoundingClientRect();
+        const distance = Math.max(1, bounds.height - (innerHeight - header));
+        const value = reduced || unavailable || paused ? 0 : Math.max(0, Math.min(1, (header - bounds.top) / distance));
+        progress.current = value;
+        setTravelling(value > 0.025);
+        section.dataset.journeyPhase = value < 0.025 ? "orbit" : value < 0.48 ? "india" : value < 0.92 ? "burst" : "introduction";
+        stage.style.setProperty("--journey-progress", String(value));
+        stage.style.setProperty("--journey-halo", String(1 - Math.min(1, value / 0.4)));
+        const caption = Math.min(Math.max(0, Math.min(1, (value - 0.16) / 0.14)), Math.max(0, Math.min(1, (0.66 - value) / 0.12)));
+        stage.style.setProperty("--india-caption", String(caption));
+      });
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [paused, reduced, unavailable]);
+  return <div ref={visual} className="hero-visual">
+    <Globe paused={paused || reduced} progress={progress} travelling={travelling} onUnavailable={onUnavailable}>
       <button className="motion-control" disabled={reduced} onClick={() => setPaused(!paused)} aria-label={reduced ? "Reduced motion enabled" : paused ? "Resume page motion" : "Pause page motion"}><Icon name={paused || reduced ? "play" : "pause"} /><span>{reduced ? "Reduced motion" : paused ? "Resume motion" : "Pause motion"}</span></button>
     </Globe>
   </div>;

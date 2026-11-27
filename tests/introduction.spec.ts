@@ -109,7 +109,7 @@ test("reading chapters pin the heading and all introduction motion can be paused
   expect(first).not.toBeNull();
   expect(second).not.toBeNull();
   expect(Math.abs(first!.y - second!.y)).toBeLessThan(3);
-  await expect(page.locator(".hero-visual")).toHaveCSS("opacity", "0.5");
+  await expect(page.locator(".globe-gateway")).toHaveAttribute("data-journey-phase", "introduction");
   await page.getByRole("button", { name: "Pause introduction motion", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-motion", "paused");
   await expect(page.locator(".connection-ribbon-track")).toHaveCSS("animation-play-state", "paused");
@@ -123,7 +123,7 @@ test("reading chapters pin the heading and all introduction motion can be paused
 
 test("icon-led hover choices and the branded globe asset load without changing sectors", async ({ page }) => {
   const assets: string[] = [];
-  page.on("response", (response) => { if (response.url().includes("brand-seal.png") && response.ok()) assets.push(response.url()); });
+  page.on("response", (response) => { if (response.url().includes("brand-engraving.png") && response.ok()) assets.push(response.url()); });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(home);
   await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
@@ -136,4 +136,42 @@ test("icon-led hover choices and the branded globe asset load without changing s
   expect(assets.length).toBeGreaterThan(0);
   await page.locator(".globe-label-fintech").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move forward. With more clarity.");
+});
+
+test("scrolling focuses India, breaks the globe into particles and reverses cleanly", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto(home);
+  await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
+  await expect(page.locator(".globe-core img")).toHaveAttribute("src", /brand-engraving\.png$/);
+  const positions = await page.locator(".globe-gateway").evaluate((element) => {
+    const header = document.querySelector(".site-header")!.getBoundingClientRect().height;
+    const box = element.getBoundingClientRect();
+    return { start: scrollY + box.top - header, distance: box.height - (innerHeight - header) };
+  });
+  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), positions.start + positions.distance * 0.44);
+  await expect(page.locator(".globe-gateway")).toHaveAttribute("data-journey-phase", "india");
+  await expect(page.locator(".india-caption")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".globe-canvas")).toBeDisabled();
+  await expect(page.locator(".globe-label-cloud")).not.toBeVisible();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: "test-results/india-focus.png" });
+  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), positions.start + positions.distance * 0.7);
+  await expect(page.locator(".globe-gateway")).toHaveAttribute("data-journey-phase", "burst");
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: "test-results/india-burst.png" });
+  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), positions.start + positions.distance);
+  await expect(page.locator(".globe-gateway")).toHaveAttribute("data-journey-phase", "introduction");
+  expect(await page.locator("#about").evaluate((element) => element.getBoundingClientRect().top)).toBeLessThan(600);
+  await page.getByRole("button", { name: "Edit this introduction" }).click();
+  await expect(page.getByRole("textbox", { name: "Introduction heading", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Finish editing" }).click();
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(page.locator(".globe-gateway")).toHaveAttribute("data-journey-phase", "orbit");
+  await expect(page.locator(".globe-canvas")).toBeEnabled();
+  await page.locator(".globe-canvas").focus();
+  await expect(page.locator(".globe-label-cloud")).toBeVisible();
+  expect(errors).toEqual([]);
 });
