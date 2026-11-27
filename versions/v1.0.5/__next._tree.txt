@@ -1,0 +1,3 @@
+:HL["/IKdynamiconnect/versions/v1.0.5/_next/static/css/69bb20c82060dadd.css","style"]
+:HL["/IKdynamiconnect/versions/v1.0.5/_next/static/css/8e381910a24e6420.css","style"]
+0:{"tree":{"name":"","param":null,"prefetchHints":4176,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}},"staleTime":300,"buildId":"sgHGwC3kAyzDYeF9cmypr"}
