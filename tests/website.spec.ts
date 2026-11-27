@@ -4,14 +4,15 @@ import { readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { sectors } from "../lib/sectors";
 
-test("office opening reveals projected sector choices and pauses motion", async ({ page }) => {
+test("office opening reveals circular sector choices and pauses motion", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("IK Dynamic Connect");
   await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
-  await expect(page.locator(".globe-label")).toHaveCount(4);
+  await expect(page.locator(".sector-arc")).toHaveCount(4);
+  await expect(page.locator(".globe-label")).toHaveCount(0);
   await expect(page.locator(".globe-label-telecom")).not.toBeVisible();
   expect(await page.locator("#about").evaluate((element) => element.getBoundingClientRect().top)).toBeGreaterThanOrEqual(970);
   const globe = await page.locator(".globe-canvas").boundingBox();
@@ -143,6 +144,7 @@ test("navigation and enquiry have accessible semantics", async ({ page }) => {
   for (const route of ["/contact?sector=fintech", "/"]) {
     await page.goto(route);
     await page.emulateMedia({ reducedMotion: "reduce" });
+    if (route === "/") await page.locator(".globe-canvas").focus();
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(results.violations.map((violation) => ({ id: violation.id, nodes: violation.nodes.map((node) => ({ target: node.target, message: node.failureSummary })) }))).toEqual([]);
   }
@@ -162,5 +164,19 @@ test("WebGL failure keeps the sector journey usable", async ({ page }) => {
   await page.getByRole("button", { name: "Static globe: explore our sectors" }).focus();
   await page.locator(".globe-label-cloud").click();
   await expect(page).toHaveURL(/\/sectors\/cloud$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your ambition. Without the ceiling.");
+});
+
+test("context loss removes office hit targets and leaves a usable static ring", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
+  await page.locator(".globe-canvas canvas").evaluate((canvas) => {
+    canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+  });
+  await expect(page.locator(".globe-canvas canvas")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Static globe: explore our sectors" })).toBeVisible();
+  await expect(page.locator(".portal-sector-menu")).not.toHaveAttribute("style");
+  await page.getByRole("button", { name: "Static globe: explore our sectors" }).click();
+  await page.locator(".globe-label-cloud").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your ambition. Without the ceiling.");
 });

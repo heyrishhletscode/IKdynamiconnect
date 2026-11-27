@@ -1,5 +1,17 @@
 # Website versions
 
+## v1.0.7 - 2026-11-27
+
+Low rear-angle introduction and four-quarter globe navigation.
+
+- Replaced floating rectangular cards with four curved sector quarters around the globe, each with its own icon, readable curved label and independent hover/focus lift.
+- Limited hover reveal to the globe/portal, with keyboard and touch alternatives; kept the in-scene displays directly clickable with physical-frame highlights.
+- Reframed the original technician in cropped low rear tracking shots on desktop and mobile, with gait driven by actual camera-follow distance.
+- Added a royal-blue/light-blue geographical globe surface and pale grid inspired by the supplied logo, retaining its extracted IK monogram and adding bolder gold company lettering.
+- Preserved the India particle reveal, editable company/founder/partner drafts, service pages, motion controls and earlier releases.
+
+The character remains an original procedural illustration, not real or copied footage. The globe follows the logo's palette and identity; its geography uses public-domain Natural Earth data.
+
 ## v1.0.6 - 2026-11-27
 
 Original telecom-office walk-through.

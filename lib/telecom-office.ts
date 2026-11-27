@@ -2,7 +2,8 @@ import {
   BoxGeometry, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3,
   CylinderGeometry, DoubleSide, Group, LineBasicMaterial, Mesh, MeshBasicMaterial,
   MeshPhongMaterial, PlaneGeometry, PointLight, SphereGeometry, SRGBColorSpace,
-  TorusGeometry, TubeGeometry, Vector3, GridHelper, type Material, type Texture
+  TorusGeometry, TubeGeometry, Vector3, GridHelper, type Material, type Texture,
+  type Object3D, type PerspectiveCamera
 } from "three";
 import { sectors, type SectorId } from "./sectors";
 import { smoothRange } from "./globe-journey";
@@ -12,7 +13,9 @@ export function createTelecomOffice(logo: HTMLImageElement) {
   const geometries: BufferGeometry[] = [];
   const materials: { material: Material; opacity: number }[] = [];
   const textures: Texture[] = [];
-  const anchors = new Map<SectorId, Group>();
+  const pickable: Mesh[] = [];
+  const stations = new Map<Group, SectorId>();
+  const highlights = new Map<SectorId, Group>();
   const keep = <T extends Material>(material: T) => {
     materials.push({ material, opacity: material.opacity });
     material.transparent = true;
@@ -30,6 +33,7 @@ export function createTelecomOffice(logo: HTMLImageElement) {
     const object = new Mesh(geometry, material);
     object.position.set(x, y, z);
     parent.add(object);
+    pickable.push(object);
     if (grid) {
       const overlay = new Mesh(geometry, wire);
       overlay.scale.setScalar(1.004);
@@ -40,16 +44,16 @@ export function createTelecomOffice(logo: HTMLImageElement) {
   const box = (width: number, height: number, depth: number, material: Material, parent = group, x = 0, y = 0, z = 0) =>
     mesh(new BoxGeometry(width, height, depth), material, parent, x, y, z);
 
-  box(14, 0.12, 18, metal, group, 0, -2.3, 3);
-  const grid = new GridHelper(16, 32, 0x527dac, 0x294663);
-  grid.position.set(0, -2.23, 3);
+  box(14, 0.12, 30, metal, group, 0, -2.3, 8);
+  const grid = new GridHelper(24, 48, 0x527dac, 0x294663);
+  grid.position.set(0, -2.23, 5);
   group.add(grid);
   geometries.push(grid.geometry);
   const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material];
   gridMaterials.forEach((material) => { material.opacity = 0.48; keep(material); });
   box(11, 5.7, 0.15, metal, group, 0, 0.5, -3.5);
   for (const x of [-5.1, 5.1]) {
-    box(0.18, 5.8, 12, metal, group, x, 0.55, 2);
+    box(0.18, 5.8, 24, metal, group, x, 0.55, 6);
     box(0.026, 4.2, 0.04, edge, group, x * 0.985, 0.35, 0.7);
   }
   for (const z of [-2.6, 1.2, 5.1]) {
@@ -151,6 +155,7 @@ export function createTelecomOffice(logo: HTMLImageElement) {
     station.position.set(x, y, z);
     station.rotation.y = angle;
     group.add(station);
+    stations.set(station, sectors[index].id);
     box(1.74, 2.2, 0.15, metal, station);
     const screen = keep(new MeshBasicMaterial({ map: panelTexture(index) }));
     mesh(new PlaneGeometry(1.6, 2.0), screen, station, 0, 0, 0.082);
@@ -158,10 +163,14 @@ export function createTelecomOffice(logo: HTMLImageElement) {
     const stemHeight = y + 1.1;
     box(0.12, stemHeight, 0.12, metal, station, 0, -2.2 + stemHeight / 2 - y, 0);
     box(1.1, 0.08, 0.7, metal, group, x, -2.2, z);
-    const anchor = new Group();
-    anchor.position.set(0, 0.05, 0.18);
-    station.add(anchor);
-    anchors.set(sectors[index].id, anchor);
+    const highlight = new Group();
+    station.add(highlight);
+    box(1.7, 0.024, 0.024, gold, highlight, 0, 1.025, 0.115);
+    box(1.7, 0.024, 0.024, gold, highlight, 0, -1.025, 0.115);
+    box(0.024, 2.05, 0.024, gold, highlight, -0.84, 0, 0.115);
+    box(0.024, 2.05, 0.024, gold, highlight, 0.84, 0, 0.115);
+    highlight.visible = false;
+    highlights.set(sectors[index].id, highlight);
   });
   for (const x of [-4.3, 4.3]) {
     box(0.7, 2.6, 0.7, metal, group, x, -0.9, -2.1);
@@ -228,12 +237,17 @@ export function createTelecomOffice(logo: HTMLImageElement) {
   const shadow = mesh(new PlaneGeometry(1.15, 0.72), keep(new MeshBasicMaterial({ color: 0x020914, opacity: 0.45, depthWrite: false })), group, -1.35, -2.218, 5.3);
   shadow.rotation.x = -Math.PI / 2;
 
-  function update(progress: number, time: number) {
-    const walk = smoothRange(0, 0.48, progress);
-    const distance = walk * 4.2;
+  function update(progress: number, time: number, camera: PerspectiveCamera) {
+    const fit = Math.max(0.7, Math.min(1, camera.aspect));
+    const followDistance = 2.55;
+    const personZ = Math.max(-0.5, camera.position.z - followDistance);
+    const distance = Math.max(0, 8.5 / fit - followDistance - personZ);
     const phase = distance / 1.2;
     const hipHeight = 1.28 + Math.sin(phase * Math.PI * 4) * 0.022;
-    person.position.set(-1.35 + walk * 0.12, -2.25, 5.3 - distance);
+    const halfView = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
+    const framing = camera.aspect < 0.85 ? 1.42 : 0.99;
+    const rearAngle = Math.atan2(camera.position.x, camera.position.z) + halfView * framing;
+    person.position.set(camera.position.x - Math.tan(rearAngle) * followDistance, -2.25, personZ);
     torso.position.y = hipHeight;
     torso.rotation.y = Math.sin(phase * Math.PI * 2) * 0.055;
     for (const { hip, knee, ankle, side } of legs) {
@@ -267,9 +281,19 @@ export function createTelecomOffice(logo: HTMLImageElement) {
     portalLight.intensity = 5 * opacity;
     group.visible = opacity > 0;
   }
-  update(0, 0);
   return {
-    group, anchors, update,
+    group, pickable, update,
+    target(object: Object3D): { kind: "portal" } | { kind: "sector"; id: SectorId } | null {
+      for (let node: Object3D | null = object; node; node = node.parent) {
+        if (node === portal) return { kind: "portal" };
+        const id = node instanceof Group ? stations.get(node) : undefined;
+        if (id) return { kind: "sector", id };
+      }
+      return null;
+    },
+    highlight(id: SectorId | null) {
+      highlights.forEach((object, sector) => { object.visible = sector === id; });
+    },
     dispose() {
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach(({ material }) => material.dispose());

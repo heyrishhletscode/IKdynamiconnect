@@ -21,7 +21,7 @@ test("public globe, assets and navigation remain inside the versioned website", 
   await page.mouse.move(0, 0);
   const outsideVersion = await page.locator("a[href]").evaluateAll((links, base) => {
     const root = new URL(base);
-    return links.map((link) => (link as HTMLAnchorElement).href).filter((href) => {
+    return links.map((link) => new URL(link.getAttribute("href")!, location.href).href).filter((href) => {
       const target = new URL(href);
       return target.origin === root.origin && target.pathname !== root.pathname && !target.pathname.startsWith(`${root.pathname}/`);
     });
@@ -46,7 +46,7 @@ test("every public service deep link works without a Node server", async ({ requ
       expect(await response.text()).toContain("Enquire about this service");
     }
   }
-  for (const asset of ["/brand-logo.png", "/land-points.json", "/fonts/manrope.ttf"]) {
+  for (const asset of ["/brand-logo.png", "/globe-surface.png", "/land-points.json", "/fonts/manrope.ttf"]) {
     expect((await request.get(url(asset))).status()).toBe(200);
   }
   expect((await request.get(url("/api/enquiries"))).status()).toBe(404);

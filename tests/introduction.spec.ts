@@ -4,7 +4,7 @@ import path from "node:path";
 
 const home = process.env.PUBLIC_TEST_URL ? `${process.env.PUBLIC_TEST_URL.replace(/\/$/, "")}/` : "/";
 
-test("keyboard and touch open the office sector displays", async ({ page, browser }) => {
+test("keyboard and touch open the circular sector navigation", async ({ page, browser }) => {
   await page.goto(home);
   await expect(page.locator(".globe-label-cloud")).not.toBeVisible();
   await page.locator(".globe-canvas").focus();
@@ -14,13 +14,24 @@ test("keyboard and touch open the office sector displays", async ({ page, browse
   await page.keyboard.press("Escape");
   await expect(page.locator(".globe-label-telecom")).not.toBeVisible();
   await expect(page.locator(".nav-sector")).not.toBeFocused();
+  await page.locator(".globe-canvas").focus();
+  await expect(page.locator(".globe-label-telecom")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".globe-label-telecom")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Connections that mean business.");
   await page.close();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
   try {
     const touch = await context.newPage();
     await touch.goto(new URL(home, "http://127.0.0.1:3010").href);
+    await expect(touch.locator(".globe-canvas")).toHaveClass(/is-ready/);
     await expect(touch.locator(".globe-label-cloud")).not.toBeVisible();
-    await touch.locator(".globe-canvas").tap();
+    const portal = await touch.locator(".portal-sector-menu").evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+    await touch.touchscreen.tap(portal.x, portal.y);
     await expect(touch.locator(".globe-label-cloud")).toBeVisible();
     await touch.locator(".globe-label-cloud").tap();
     await expect(touch.getByRole("heading", { level: 1 })).toHaveText("Your ambition. Without the ceiling.");
@@ -122,21 +133,60 @@ test("reading chapters pin the heading and all introduction motion can be paused
   await expect(page.locator(".connection-ribbon-track")).toHaveCSS("animation-name", "none");
 });
 
-test("icon-led hover choices and the branded globe asset load without changing sectors", async ({ page }) => {
+test("only the globe reveals four curved quarters, with independent hover lift", async ({ page }) => {
   const assets: string[] = [];
-  page.on("response", (response) => { if (response.url().includes("brand-engraving.png") && response.ok()) assets.push(response.url()); });
+  page.on("response", (response) => { if (/brand-engraving\.png|globe-surface\.png/.test(response.url()) && response.ok()) assets.push(response.url()); });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(home);
   await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
   await expect(page.locator(".globe-label-telecom")).not.toBeVisible();
-  await page.locator(".globe-canvas").focus();
-  await expect(page.locator(".sector-orbit-icon")).toHaveCount(4);
-  await expect.poll(async () => (await page.locator(".sector-orbit-icon").first().boundingBox())!.width).toBeGreaterThanOrEqual(56);
-  await page.getByRole("button", { name: "Pause page motion", exact: true }).click();
+  await expect(page.locator(".globe-label")).toHaveCount(0);
+  await expect(page.locator(".sector-arc")).toHaveCount(4);
+  await expect(page.locator(".portal-sector-icon")).toHaveCount(4);
+  await page.mouse.move(720, 130);
+  await expect(page.locator(".globe-label-telecom")).not.toBeVisible();
+  const portal = await page.locator(".portal-sector-menu").evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  });
+  await page.mouse.move(portal.x, portal.y);
+  await expect(page.locator(".globe-label-cloud")).toBeVisible();
+  const quarter = page.locator(".portal-sector-cloud .sector-visual");
+  const before = (await quarter.boundingBox())!.width;
+  await page.locator(".globe-label-cloud").hover();
+  await expect.poll(async () => (await quarter.boundingBox())!.width).toBeGreaterThan(before * 1.04);
+  await expect(page.locator(".portal-sector-fintech .sector-visual")).toHaveCSS("transform", "none");
   await page.screenshot({ path: "test-results/branded-globe-hover.png" });
-  expect(assets.length).toBeGreaterThan(0);
+  expect(assets.some((asset) => asset.endsWith("/brand-engraving.png"))).toBe(true);
+  expect(assets.some((asset) => asset.endsWith("/globe-surface.png"))).toBe(true);
   await page.locator(".globe-label-fintech").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move forward. With more clarity.");
+});
+
+test("normal-motion mobile retains a cropped rear shot and usable sector ring", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(home);
+  await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
+  await page.screenshot({ path: "test-results/mobile-office-entry.png" });
+  await page.locator(".globe-canvas").focus();
+  await expect(page.locator(".globe-label-cloud")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: "test-results/mobile-sector-ring.png" });
+});
+
+test("the in-scene cloud display opens its sector without an overlay card", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(home);
+  await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
+  await page.mouse.move(424, 460);
+  await expect(page.locator(".globe-canvas")).toHaveCSS("cursor", "pointer");
+  await expect(page.locator(".globe-label-cloud")).not.toBeVisible();
+  await page.mouse.down();
+  await page.mouse.move(434, 460, { steps: 10 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(new URL(home, "http://127.0.0.1:3010").href);
+  await page.mouse.click(424, 460);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your ambition. Without the ceiling.");
 });
 
 test("the office walk-through enters the globe portal and reveals the homepage", async ({ page }) => {

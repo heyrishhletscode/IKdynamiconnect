@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { sectors, type SectorId } from "@/lib/sectors";
+import type { SectorId } from "@/lib/sectors";
 import { assetUrl } from "@/lib/site";
 import { Icon } from "./icon";
+import { PortalSectorMenu } from "./portal-sector-menu";
 
 export function Globe({ paused, progress, travelling, onUnavailable, children }: {
   paused: boolean;
@@ -15,7 +15,8 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
   children?: React.ReactNode;
 }) {
   const mount = useRef<HTMLButtonElement>(null);
-  const sectorLinks = useRef(new Map<SectorId, HTMLAnchorElement>());
+  const container = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLElement>(null);
   const dragged = useRef(false);
   const animationPaused = useRef(paused);
   const interacting = useRef(false);
@@ -27,11 +28,21 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
   const revealed = !travelling && (expanded || hovered || focused);
   useEffect(() => { animationPaused.current = paused; }, [paused]);
   useEffect(() => { interacting.current = revealed; }, [revealed]);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !container.current?.contains(event.target)) {
+        setExpanded(false); setHovered(false); setFocused(false);
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, []);
 
   useEffect(() => {
     const host = mount.current;
     if (!host) return;
     let disposed = false;
+    let resourcesReleased = false;
     let cleanup: (() => void) | undefined;
     const textures: import("three").Texture[] = [];
     let disposeOffice: (() => void) | undefined;
@@ -50,7 +61,10 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         throw new Error("The globe map has invalid coordinates.");
       }
       if (disposed || !host) return;
-      const engraving = await new THREE.ImageLoader().loadAsync(assetUrl("/brand-engraving.png"));
+      const [engraving, surface] = await Promise.all([
+        new THREE.ImageLoader().loadAsync(assetUrl("/brand-engraving.png")),
+        new THREE.ImageLoader().loadAsync(assetUrl("/globe-surface.png"))
+      ]);
       if (disposed) return;
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -61,7 +75,7 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
       camera.position.z = 4.1;
       const world = new THREE.Group();
-      world.rotation.set(0.13, -0.95, -0.12);
+      world.rotation.set(0.42, -1.50, -0.08);
       scene.add(world);
       const office = createTelecomOffice(engraving);
       scene.add(office.group);
@@ -69,7 +83,7 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       const geometries: InstanceType<typeof THREE.BufferGeometry>[] = [];
       const materials: InstanceType<typeof THREE.Material>[] = [];
       const lineMaterials: { material: InstanceType<typeof THREE.LineBasicMaterial>; opacity: number }[] = [];
-      const art = createEngravedGlobe(engraving, coordinates);
+      const art = createEngravedGlobe(engraving, surface, coordinates);
       textures.push(art.map, art.bumpMap);
       const sphereGeometry = new THREE.SphereGeometry(1, 64, 64);
       const sphereMaterial = new THREE.MeshPhongMaterial({
@@ -78,7 +92,8 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       });
       geometries.push(sphereGeometry);
       materials.push(sphereMaterial);
-      world.add(new THREE.Mesh(sphereGeometry, sphereMaterial));
+      const globeSurface = new THREE.Mesh(sphereGeometry, sphereMaterial);
+      world.add(globeSurface);
 
       scene.add(new THREE.AmbientLight(0x9aaeff, 1.5));
       const light = new THREE.DirectionalLight(0xffffff, 2);
@@ -103,19 +118,19 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         lineMaterials.push({ material, opacity });
         parent.add(new THREE.Line(geometry, material));
       }
-      for (let latitude = -60; latitude <= 60; latitude += 20) {
+      for (let latitude = -60; latitude <= 60; latitude += 30) {
         const phi = latitude * Math.PI / 180;
         line(Array.from({ length: 161 }, (_, i) => {
           const angle = i / 160 * Math.PI * 2;
           return new THREE.Vector3(Math.cos(phi) * Math.sin(angle), Math.sin(phi), Math.cos(phi) * Math.cos(angle)).multiplyScalar(1.003);
-        }), 0x9ebeff, 0.19);
+        }), 0xeffaff, 0.62);
       }
-      for (let longitude = 0; longitude < 180; longitude += 20) {
+      for (let longitude = 0; longitude < 180; longitude += 30) {
         const theta = longitude * Math.PI / 180;
         line(Array.from({ length: 161 }, (_, i) => {
           const angle = i / 160 * Math.PI * 2;
           return new THREE.Vector3(Math.cos(angle) * Math.sin(theta), Math.sin(angle), Math.cos(angle) * Math.cos(theta)).multiplyScalar(1.003);
-        }), 0x9ebeff, 0.16);
+        }), 0xeffaff, 0.58);
       }
 
       const hub = globeLocation(INDIA.latitude, INDIA.longitude);
@@ -160,6 +175,13 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       const portalCamera = new THREE.Vector3();
       const lookTarget = new THREE.Vector3();
       const projected = new THREE.Vector3();
+      const portalCenter = new THREE.Vector3();
+      const portalRight = new THREE.Vector3();
+      const menuBounds = { x: 0, y: 0, radius: 0 };
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      const pickable = [globeSurface, ...office.pickable];
+      let highlighted: SectorId | null = null;
       let travel = 0;
       let dirty = true;
       const resize = new ResizeObserver(() => {
@@ -181,41 +203,84 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       visibility.observe(host);
       let dragging = false;
       let lastX = 0;
+      let startX = 0;
+      let startY = 0;
+      let rotatingGlobe = false;
       let hover = false;
       let frame = 0;
       let lastTime = 0;
       let driftTime = 0;
       let userRotation = 0;
+      const pick = (event: PointerEvent) => {
+        if (progress.current > 0.12) return null;
+        const bounds = host.getBoundingClientRect();
+        pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, 1 - (event.clientY - bounds.top) / bounds.height * 2);
+        raycaster.setFromCamera(pointer, camera);
+        const hit = raycaster.intersectObjects(pickable, false)[0];
+        return !hit ? null : hit.object === globeSurface ? { kind: "portal" as const } : office.target(hit.object);
+      };
+      const updatePointer = (event: PointerEvent) => {
+        const target = pick(event);
+        const sector = target?.kind === "sector" ? target.id : null;
+        if (sector !== highlighted) {
+          highlighted = sector;
+          office.highlight(sector);
+          dirty = true;
+        }
+        const bounds = host.getBoundingClientRect();
+        const inRing = interacting.current && Math.hypot(event.clientX - bounds.left - menuBounds.x, event.clientY - bounds.top - menuBounds.y) < menuBounds.radius + 18;
+        if (event.pointerType === "mouse") setHovered(target?.kind === "portal" || inRing);
+        host.style.cursor = target ? "pointer" : "grab";
+        return target;
+      };
       const pointerDown = (event: PointerEvent) => {
-        if (event.button !== 0 || progress.current > 0.03) return;
+        if (event.button !== 0 || progress.current > 0.12) return;
+        if (event.pointerType === "mouse") event.preventDefault();
         dragging = true;
         dragged.current = false;
         lastX = event.clientX;
+        startX = event.clientX;
+        startY = event.clientY;
+        rotatingGlobe = pick(event)?.kind === "portal";
         host.setPointerCapture(event.pointerId);
       };
       const pointerMove = (event: PointerEvent) => {
-        if (!dragging) return;
+        if (!dragging) { updatePointer(event); return; }
         const change = (event.clientX - lastX) * 0.006;
-        if (Math.abs(event.clientX - lastX) > 2) dragged.current = true;
-        world.rotation.y += change;
-        userRotation += change;
-        dirty = true;
+        if (Math.hypot(event.clientX - startX, event.clientY - startY) > 6) dragged.current = true;
+        if (rotatingGlobe) {
+          world.rotation.y += change;
+          userRotation += change;
+          dirty = true;
+        }
         lastX = event.clientX;
       };
-      const pointerUp = () => { dragging = false; };
+      const pointerUp = (event: PointerEvent) => {
+        const wasDragging = dragging;
+        dragging = false;
+        if (!wasDragging || dragged.current || progress.current > 0.12) return;
+        const target = updatePointer(event);
+        if (target?.kind === "sector") window.location.assign(assetUrl(`/sectors/${target.id}/`));
+        else if (target?.kind === "portal") setExpanded(true);
+        else { setExpanded(false); setHovered(false); setFocused(false); }
+      };
+      const pointerCancel = () => { dragging = false; };
       const enter = () => { hover = true; };
-      const leave = () => { hover = false; dragging = false; };
+      const leave = () => {
+        hover = false; dragging = false;
+        if (highlighted) { highlighted = null; office.highlight(null); dirty = true; }
+      };
       const contextLost = (event: Event) => {
         event.preventDefault();
+        cleanup?.();
         setReady(false);
         setFailed(true);
         onUnavailable();
-        cancelAnimationFrame(frame);
       };
       host.addEventListener("pointerdown", pointerDown);
       host.addEventListener("pointermove", pointerMove);
       host.addEventListener("pointerup", pointerUp);
-      host.addEventListener("pointercancel", pointerUp);
+      host.addEventListener("pointercancel", pointerCancel);
       host.addEventListener("pointerenter", enter);
       host.addEventListener("pointerleave", leave);
       renderer.domElement.addEventListener("webglcontextlost", contextLost);
@@ -230,13 +295,18 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         travel = animationPaused.current ? 0 : travel + (target - travel) * (1 - Math.exp(-delta * 10));
         if (Math.abs(target - travel) < 0.0001) travel = target;
         if (travel !== previousTravel) dirty = true;
+        const desiredScale = interacting.current && travel < 0.12 ? 1.055 : 1;
+        if (Math.abs(world.scale.x - desiredScale) > 0.0001) {
+          world.scale.setScalar(animationPaused.current ? desiredScale : THREE.MathUtils.lerp(world.scale.x, desiredScale, 1 - Math.exp(-delta * 12)));
+          dirty = true;
+        }
         if (travel === 0 && !dragging && !hover && !interacting.current && !animationPaused.current) {
           driftTime += delta;
-          world.rotation.y = -0.95 + userRotation + Math.sin(driftTime * 0.09) * 0.3;
+          world.rotation.y = -1.50 + userRotation + Math.sin(driftTime * 0.09) * 0.18;
           dirty = true;
         }
         if (travel === 0) idleRotation.copy(world.quaternion);
-        if (!animationPaused.current && travel < 0.64 && (!interacting.current || travel > 0)) {
+        if (!animationPaused.current && travel < 0.64 && !highlighted && (!interacting.current || travel > 0)) {
           officeTime += delta;
           dirty = true;
         }
@@ -245,29 +315,31 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         const focus = smoothRange(0.48, 0.76, travel);
         const burst = smoothRange(0.70, 1, travel);
         world.quaternion.slerpQuaternions(idleRotation, indiaRotation, focus);
-        const aspectFit = Math.min(1, camera.aspect);
-        officeCamera.set(4.4 * aspectFit, 1.8, 10.8 / aspectFit);
+        const aspectFit = Math.max(0.7, Math.min(1, camera.aspect));
+        officeCamera.set(0.9 * aspectFit, -1.45, 8.5 / aspectFit);
         portalCamera.set(0, 0, baseCameraZ);
         camera.position.lerpVectors(officeCamera, portalCamera, approach);
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, 1 + 1.6 / aspectFit, focus);
         camera.position.y *= 1 - focus;
         camera.position.x *= 1 - focus;
         camera.fov = 45 - approach * 9;
-        lookTarget.set(0, -0.45 * (1 - approach), 1.0 * (1 - approach));
+        lookTarget.set(0, 0.1 * (1 - approach), 0);
         camera.lookAt(lookTarget);
         camera.updateProjectionMatrix();
         camera.updateMatrixWorld();
-        office.update(travel, officeTime);
-        office.anchors.forEach((anchor, id) => {
-          const link = sectorLinks.current.get(id);
-          if (!link) return;
-          anchor.getWorldPosition(projected).project(camera);
-          const scale = Math.max(0.68, Math.min(1, camera.aspect));
-          const inset = 94 * scale + 8;
-          link.style.left = `${Math.max(inset, Math.min(viewportWidth - inset, (projected.x * 0.5 + 0.5) * viewportWidth))}px`;
-          link.style.top = `${Math.max(90, Math.min(viewportHeight - 140, (-projected.y * 0.5 + 0.5) * viewportHeight))}px`;
-          link.style.setProperty("--station-scale", String(scale));
-        });
+        office.update(travel, officeTime, camera);
+        portalCenter.set(0, 0, 0).project(camera);
+        portalRight.set(2.46, 0, 0).applyQuaternion(camera.quaternion).project(camera);
+        menuBounds.x = (portalCenter.x * 0.5 + 0.5) * viewportWidth;
+        menuBounds.y = (-portalCenter.y * 0.5 + 0.5) * viewportHeight;
+        projected.set((portalRight.x - portalCenter.x) * viewportWidth * 0.5, (portalRight.y - portalCenter.y) * viewportHeight * 0.5, 0);
+        menuBounds.radius = Math.min(Math.max(190, projected.length()), viewportWidth * 0.46, viewportHeight * 0.43);
+        if (menu.current) {
+          menu.current.style.left = `${menuBounds.x}px`;
+          menu.current.style.top = `${menuBounds.y}px`;
+          menu.current.style.width = `${menuBounds.radius * 2}px`;
+          menu.current.style.height = `${menuBounds.radius * 2}px`;
+        }
         sphereMaterial.opacity = 1 - smoothRange(0.06, 0.64, burst);
         sphereMaterial.depthWrite = sphereMaterial.opacity > 0.98;
         art.material.uniforms.uBurst.value = burst;
@@ -285,13 +357,15 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       };
       frame = requestAnimationFrame(animate);
       cleanup = () => {
+        if (resourcesReleased) return;
+        resourcesReleased = true;
         cancelAnimationFrame(frame);
         resize.disconnect();
         visibility.disconnect();
         host.removeEventListener("pointerdown", pointerDown);
         host.removeEventListener("pointermove", pointerMove);
         host.removeEventListener("pointerup", pointerUp);
-        host.removeEventListener("pointercancel", pointerUp);
+        host.removeEventListener("pointercancel", pointerCancel);
         host.removeEventListener("pointerenter", enter);
         host.removeEventListener("pointerleave", leave);
         renderer.domElement.removeEventListener("webglcontextlost", contextLost);
@@ -300,6 +374,8 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         textures.forEach((texture) => texture.dispose());
         disposeOffice?.();
         disposeOffice = undefined;
+        menu.current?.removeAttribute("style");
+        host.style.cursor = "";
         renderer.dispose();
         renderer.domElement.remove();
       };
@@ -318,9 +394,11 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
     return () => { disposed = true; controller.abort(); cleanup?.(); };
   }, [progress, onUnavailable]);
 
-  return <div className={`globe-experience ${ready ? "is-office" : ""} ${revealed ? "is-revealed" : ""} ${travelling ? "is-travelling" : ""}`}
+  return <div ref={container} className={`globe-experience ${ready ? "is-office" : ""} ${failed ? "is-unavailable" : ""} ${revealed ? "is-revealed" : ""} ${travelling ? "is-travelling" : ""}`}
     onPointerLeave={() => setHovered(false)}
-    onFocus={() => setFocused(true)}
+    onFocus={(event) => {
+      if (menu.current?.contains(event.target) || event.target.matches(".globe-canvas")) setFocused(true);
+    }}
     onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) { setFocused(false); setExpanded(false); }
     }}
@@ -328,7 +406,7 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       if (event.key === "Escape") {
         event.stopPropagation();
         setExpanded(false); setHovered(false); setFocused(false);
-        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        if (document.activeElement instanceof HTMLElement || document.activeElement instanceof SVGElement) document.activeElement.blur();
       }
     }}>
     <div className="globe-core">
@@ -339,18 +417,12 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       <button ref={mount} className={`globe-canvas ${ready ? "is-ready" : ""}`} type="button" disabled={travelling}
         aria-label={failed ? "Static globe: explore our sectors" : "Explore our sectors"}
         aria-expanded={revealed} aria-controls="globe-sector-links" aria-describedby="globe-instructions"
-        onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
-        onClick={(event) => { if (event.detail === 0 || !dragged.current) setExpanded(!expanded); }} />
+        onPointerEnter={(event) => { if (!ready && event.pointerType === "mouse") setHovered(true); }}
+        onClick={(event) => { if (event.detail === 0 || !ready) setExpanded(true); }} />
     </div>
-    <span id="globe-instructions" className="visually-hidden">Explore an original telecom office with a walking technician, four service displays and a central globe portal. Hover, tap or focus to choose a sector. Scroll to walk through the office and enter the globe, revealing the company homepage. Press Escape to close the choices.</span>
+    <span id="globe-instructions" className="visually-hidden">Explore the office from low rear tracking angles. Click an in-scene display to open its sector. Hover, tap or keyboard-focus the globe to reveal four circular sector choices. Scroll through the globe portal to the company homepage. Press Escape to close the ring.</span>
     <div className="india-caption" aria-hidden="true"><span />INDIA<small>22° N / 78° E</small></div>
-    <div id="globe-sector-links" className="globe-links" aria-label="Explore our four sectors" aria-hidden={!revealed}>
-      {sectors.map((sector) => <Link href={`/sectors/${sector.id}`} ref={(element) => { if (element) sectorLinks.current.set(sector.id, element); else sectorLinks.current.delete(sector.id); }} tabIndex={revealed ? 0 : -1} className={`globe-label globe-label-${sector.id} theme-${sector.id}`} key={sector.id}>
-        <span className="sector-orbit-icon"><Icon name={sector.id} /></span>
-        <span className="globe-label-copy"><strong>{sector.name}</strong><small>{sector.tags.slice(0, 2).join(" / ")}</small></span>
-        <span className="sector-orbit-number" aria-hidden="true">{sector.number}</span><Icon name="arrow" />
-      </Link>)}
-    </div>
+    <PortalSectorMenu menuRef={menu} open={revealed} />
     {failed && <p className="globe-render-notice" role="status">Static globe preview. All sectors remain available.</p>}
     <a className="office-enter" href="#about"><span />Scroll into the IK world<Icon name="arrow" /></a>
     {children}

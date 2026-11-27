@@ -23,18 +23,24 @@ function makeCanvas(width: number, height: number) {
   return { canvas, context };
 }
 
-export function createEngravedGlobe(logo: HTMLImageElement, land: number[]) {
+export function createEngravedGlobe(logo: HTMLImageElement, surface: HTMLImageElement, land: number[]) {
   const width = 2048;
   const height = 1024;
   const mask = makeCanvas(width, height);
-  const centerX = width * (62 / 360 + 0.25);
-  const top = height * (0.5 - 8 / 180) - 143;
-  mask.context.drawImage(logo, centerX - 143, top, 286, 286);
-  const drawName = (context: CanvasRenderingContext2D, color: string) => {
-    context.font = "600 36px Manrope, Arial, sans-serif";
+  const centerX = width * (85 / 360 + 0.25);
+  const top = height * (0.5 - 8 / 180) - 110;
+  mask.context.drawImage(logo, centerX - 110, top, 220, 220);
+  const drawName = (context: CanvasRenderingContext2D, color: string, outline = false) => {
+    context.font = "800 54px Manrope, Arial, sans-serif";
     context.textAlign = "center";
+    if (outline) {
+      context.lineJoin = "round";
+      context.lineWidth = 5;
+      context.strokeStyle = "#0d247a";
+      context.strokeText("IK DYNAMIC CONNECT", centerX, top + 265);
+    }
     context.fillStyle = color;
-    context.fillText("IK DYNAMIC CONNECT", centerX, top + 320);
+    context.fillText("IK DYNAMIC CONNECT", centerX, top + 265);
   };
   drawName(mask.context, "#ffffff");
   const maskData = mask.context.getImageData(0, 0, width, height).data;
@@ -47,10 +53,9 @@ export function createEngravedGlobe(logo: HTMLImageElement, land: number[]) {
     return layer.canvas;
   };
   const color = makeCanvas(width, height);
-  color.context.fillStyle = "#142d9f";
-  color.context.fillRect(0, 0, width, height);
-  color.context.drawImage(tint("#0b2077"), 0, 0);
-  drawName(color.context, "#667fc6");
+  color.context.drawImage(surface, 0, 0, width, height);
+  color.context.drawImage(tint("#edda5d"), 0, 0);
+  drawName(color.context, "#fff17d", true);
   const relief = makeCanvas(width, height);
   relief.context.fillStyle = "#808080";
   relief.context.fillRect(0, 0, width, height);
@@ -148,7 +153,7 @@ export function createEngravedGlobe(logo: HTMLImageElement, land: number[]) {
         gl_Position = projectionMatrix * mv;
         gl_PointSize = clamp(aSize * uViewport * uPixelRatio * (1.0 + uBurst * 2.5) / max(0.3, -mv.z), 1.0, 18.0);
         vColor = color;
-        vAlpha = uOpacity * mix(1.0, smoothstep(0.02, 0.22, uBurst), aOcean);
+        vAlpha = uOpacity * mix(mix(0.18, 1.0, smoothstep(0.0, 0.2, uBurst)), smoothstep(0.02, 0.22, uBurst), aOcean);
       }`,
     fragmentShader: `
       varying vec3 vColor;

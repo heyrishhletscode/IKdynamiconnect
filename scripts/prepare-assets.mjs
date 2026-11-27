@@ -45,6 +45,11 @@ const land = JSON.parse(await fs.readFile(path.join(publicDir, "world-land.geojs
 const polygons = land.features.flatMap((feature) => feature.geometry.type === "Polygon"
   ? [feature.geometry.coordinates]
   : feature.geometry.coordinates);
+const landPaths = polygons.map((rings) => rings.map((ring) => ring.map(([longitude, latitude], index) =>
+  `${index ? "L" : "M"}${((longitude + 90) / 360 * 2048).toFixed(2)},${((90 - latitude) / 180 * 1024).toFixed(2)}`
+).join("") + "Z").join("")).map((path) => `<path d="${path}"/>`).join("");
+const globeSurface = `<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1024"><rect width="2048" height="1024" fill="#1735ba"/><g fill="#80c8f0" stroke="#a3def6" stroke-width=".6" fill-rule="evenodd">${landPaths}<g transform="translate(2048 0)">${landPaths}</g><g transform="translate(-2048 0)">${landPaths}</g></g></svg>`;
+await sharp(Buffer.from(globeSurface)).png().toFile(path.join(publicDir, "globe-surface.png"));
 const bounded = polygons.map((rings) => ({
   rings,
   minX: Math.min(...rings[0].map((point) => point[0])),
