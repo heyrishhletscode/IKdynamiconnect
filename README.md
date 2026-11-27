@@ -4,7 +4,7 @@ An independent website in `dynamic-connect`. The existing cricket academy and ot
 
 ## Saved versions
 
-The first design baseline is `v1.0.0`. Version `v1.0.2` added GitHub Pages; `v1.0.3` introduces the globe-only opening and editable company introduction. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the desktop/mobile snapshots in `previews`.
+The first design baseline is `v1.0.0`. Version `v1.0.2` added GitHub Pages; `v1.0.3` introduced the globe-only opening and editable introduction. Version `v1.0.4` adds the globe logo imprint, reading watermark, kinetic chapters and refined sector tiles. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the screenshots in `previews`.
 
 The source and saved versions are available in the public repository [heyrishhletscode/IKdynamiconnect](https://github.com/heyrishhletscode/IKdynamiconnect).
 
@@ -13,6 +13,7 @@ The source and saved versions are available in the public repository [heyrishhle
 - Latest website: https://heyrishhletscode.github.io/IKdynamiconnect/
 - Preserved v1.0.2 website: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.2/
 - Globe introduction edition: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.3/
+- Branded motion edition: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.4/
 - Published website versions: https://heyrishhletscode.github.io/IKdynamiconnect/versions/
 
 GitHub Pages serves the `gh-pages` branch. The root redirects to the latest published version; version folders are never overwritten. Earlier v1.0.0/v1.0.1 snapshots remain available as source releases rather than hosted sites. No third-party hosting account is used.
@@ -65,7 +66,7 @@ This creates an isolated `.pages-build` with only application/configuration/publ
 For a local static check, run `python -m http.server 3011 --bind 127.0.0.1 --directory .pages-preview` in one terminal. In another:
 
 ```powershell
-$env:PUBLIC_TEST_URL = 'http://127.0.0.1:3011/IKdynamiconnect/versions/v1.0.3'
+$env:PUBLIC_TEST_URL = 'http://127.0.0.1:3011/IKdynamiconnect/versions/v1.0.4'
 npx.cmd playwright test pages.spec.ts
 ```
 
@@ -89,6 +90,7 @@ The new homepage uses only these presentation patterns; IK Dynamic Connect remai
 ## Asset provenance
 
 - `public\brand-logo.png`: locally cropped/resized from the logo supplied by the client. The source is a photographed sign, not a clean master. Replace with the approved vector logo when available.
+- `public\brand-seal.png`: a higher-resolution derivative of that same supplied sign photo for the faint reading watermark and curved Three.js decal. The header logo is unchanged. `scripts\prepare-assets.mjs` reproduces both sizes from the original image.
 - Globe geography: [Natural Earth 1:110m land](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson), [public domain](https://www.naturalearthdata.com/about/terms-of-use/). `scripts\prepare-assets.mjs` derives the local land-point asset; it is not a runtime external service.
 - Manrope variable font: [Google Fonts](https://github.com/google/fonts/tree/main/ofl/manrope), SIL Open Font License, retained in `public\fonts\OFL.txt`.
 - SIM, cloud, people, card and orbital graphics are original CSS/SVG/Three.js compositions. The illustrative card is not a financial product issued by the company.

@@ -14,6 +14,9 @@ if (process.argv[2]) {
     .png()
     .toBuffer();
   await sharp(logo).resize(160, 160).png().toFile(path.join(publicDir, "brand-logo.png"));
+  const seal = await sharp(process.argv[2]).resize(512, 512, { fit: "fill" }).png().toBuffer();
+  const sealMask = Buffer.from('<svg width="512" height="512"><circle cx="256" cy="256" r="254" fill="white"/></svg>');
+  await sharp(seal).composite([{ input: sealMask, blend: "dest-in" }]).png().toFile(path.join(publicDir, "brand-seal.png"));
 }
 
 const land = JSON.parse(await fs.readFile(path.join(publicDir, "world-land.geojson"), "utf8"));

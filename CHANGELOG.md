@@ -1,5 +1,18 @@
 # Website versions
 
+## v1.0.4 - 2026-11-27
+
+Branded globe and kinetic introduction.
+
+- Added an actual curved, textured logo imprint that rotates with the globe, plus a branded static fallback.
+- Added a faint supplied-logo watermark behind the reading sections.
+- Introduced a moving four-sector ribbon, pinned desktop heading, scroll-revealed reading chapters and a gentle globe exit transition inspired by Razorpay Sprint.
+- Restyled sector choices as larger icon-led tiles with clearer labels, depth and staggered reveal.
+- Added an introduction-level motion control synchronized with the globe; reduced-motion preferences and edit mode remain respected.
+- Kept the company introduction, founder and partner draft workflow, all four sectors and existing service pages intact.
+
+No reference-site artwork, product claims or AI capabilities were copied. Earlier published versions are preserved.
+
 ## v1.0.3 - 2026-11-27
 
 Globe-only entrance and editable company introduction.

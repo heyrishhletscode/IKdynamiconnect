@@ -22,7 +22,7 @@ export function Header() {
       }
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && (open || mobile)) {
         setOpen(false);
         setMobile(false);
         trigger.current?.focus();
@@ -34,7 +34,7 @@ export function Header() {
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", escape);
     };
-  }, []);
+  }, [open, mobile]);
 
   const closeMenus = () => { setOpen(false); setMobile(false); };
   return <header className="site-header" ref={container} onBlur={(event) => {

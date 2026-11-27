@@ -2,7 +2,7 @@
 
 Each completed revision is a Git commit plus an annotated version tag. Tags preserve the source, dependency lockfile, release notes and desktop/mobile screenshots together. Existing tags must not be moved.
 
-`v1.0.0` is the first design baseline. `v1.0.2` adds GitHub Pages; `v1.0.3` adds the globe-only entrance and editable introduction. The next correction advances to `v1.0.4`. Substantial new features may advance to `v1.1.0`.
+`v1.0.0` is the first design baseline. `v1.0.2` adds GitHub Pages; `v1.0.3` adds the editable introduction; `v1.0.4` adds the branded globe and kinetic reading chapters. The next correction advances to `v1.0.5`. Substantial new features may advance to `v1.1.0`.
 
 Approved repository: [heyrishhletscode/IKdynamiconnect](https://github.com/heyrishhletscode/IKdynamiconnect). It is public. Remote writes must use the owner's authenticated `heyrishhletscode` account.
 
@@ -46,11 +46,11 @@ Example for the next correction:
 
 ```powershell
 git add app components lib public scripts tests previews package.json package-lock.json CHANGELOG.md
-git commit -m "v1.0.4: Describe the client correction" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
-git tag -a v1.0.4 -m "Client feedback revision v1.0.4"
+git commit -m "v1.0.5: Describe the client correction" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
+git tag -a v1.0.5 -m "Client feedback revision v1.0.5"
 git push origin HEAD
-git push origin v1.0.4
-gh release create v1.0.4 --repo heyrishhletscode/IKdynamiconnect --verify-tag --title "v1.0.4 - Client feedback" --notes "Describe the actual changes and remaining limitations."
+git push origin v1.0.5
+gh release create v1.0.5 --repo heyrishhletscode/IKdynamiconnect --verify-tag --title "v1.0.5 - Client feedback" --notes "Describe the actual changes and remaining limitations."
 ```
 
 ## Publish the website on GitHub Pages
@@ -66,7 +66,7 @@ Use only the approved GitHub repository and its `gh-pages` branch. The latest li
 
 ```powershell
 git -C .publish add .
-git -C .publish commit -m "Publish website v1.0.4" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
+git -C .publish commit -m "Publish website v1.0.5" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
 git -C .publish push origin gh-pages
 ```
 

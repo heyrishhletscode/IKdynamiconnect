@@ -13,6 +13,7 @@ test("keyboard and touch open sector choices without replacing the globe-only la
   await expect(page.locator(".globe-label-telecom")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.locator(".globe-label-telecom")).not.toBeVisible();
+  await expect(page.locator(".nav-sector")).not.toBeFocused();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
   try {
     const touch = await context.newPage();
@@ -91,4 +92,48 @@ test("invalid draft imports do not replace content, and storage failures are exp
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.locator(".company-introduction").getByRole("alert")).toContainText("could not be saved");
   await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("reading chapters pin the heading and all introduction motion can be paused", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(home);
+  const watermark = page.locator(".reading-watermark");
+  await expect(watermark).toHaveAttribute("src", /brand-seal\.png$/);
+  await expect(watermark).toHaveCSS("opacity", "0.045");
+  await expect(watermark).toHaveJSProperty("naturalWidth", 512);
+  const storyTop = await page.locator(".introduction-story").evaluate((element) => scrollY + element.getBoundingClientRect().top);
+  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), storyTop + 120);
+  const first = await page.locator(".intro-heading-sticky").boundingBox();
+  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), storyTop + 240);
+  const second = await page.locator(".intro-heading-sticky").boundingBox();
+  expect(first).not.toBeNull();
+  expect(second).not.toBeNull();
+  expect(Math.abs(first!.y - second!.y)).toBeLessThan(3);
+  await expect(page.locator(".hero-visual")).toHaveCSS("opacity", "0.5");
+  await page.getByRole("button", { name: "Pause introduction motion", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "paused");
+  await expect(page.locator(".connection-ribbon-track")).toHaveCSS("animation-play-state", "paused");
+  await expect(page.locator(".intro-reading-chapter").first()).toHaveCSS("opacity", "1");
+  await page.getByRole("button", { name: "Resume introduction motion", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "running");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.getByRole("button", { name: "Introduction reduced motion enabled", exact: true })).toBeDisabled();
+  await expect(page.locator(".connection-ribbon-track")).toHaveCSS("animation-name", "none");
+});
+
+test("icon-led hover choices and the branded globe asset load without changing sectors", async ({ page }) => {
+  const assets: string[] = [];
+  page.on("response", (response) => { if (response.url().includes("brand-seal.png") && response.ok()) assets.push(response.url()); });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(home);
+  await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
+  await expect(page.locator(".globe-label-telecom")).not.toBeVisible();
+  await page.locator(".globe-canvas").focus();
+  await expect(page.locator(".sector-orbit-icon")).toHaveCount(4);
+  expect((await page.locator(".sector-orbit-icon").first().boundingBox())!.width).toBeGreaterThanOrEqual(56);
+  await page.getByRole("button", { name: "Pause page motion", exact: true }).click();
+  await page.screenshot({ path: "test-results/branded-globe-hover.png" });
+  expect(assets.length).toBeGreaterThan(0);
+  await page.locator(".globe-label-fintech").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move forward. With more clarity.");
 });

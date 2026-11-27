@@ -94,7 +94,10 @@ test("public mobile layout, reduced motion and contact labels remain usable", as
   await page.goto(url());
   await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
   await page.locator(".globe-canvas").focus();
-  await expect(page.getByRole("button", { name: "Reduced motion enabled" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Reduced motion enabled", exact: true })).toBeDisabled();
+  expect(await page.locator(".connection-ribbon-group").first().locator("span").evaluateAll((items) =>
+    items.every((item) => { const box = item.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth; })
+  )).toBe(true);
   await page.keyboard.press("Escape");
   await page.mouse.move(0, 0);
   await page.screenshot({ path: "test-results/pages-mobile.png", fullPage: true });

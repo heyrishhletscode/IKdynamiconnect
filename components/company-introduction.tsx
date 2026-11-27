@@ -7,6 +7,7 @@ import { homepageSchema, prepareDraftImage, publishedHomepage, type HomepageCont
 import { assetUrl, siteVersion } from "@/lib/site";
 import { sectors } from "@/lib/sectors";
 import { Icon } from "./icon";
+import { IntroductionMotionControl } from "./experience";
 
 const changeEvent = "ik-homepage-draft-change";
 const storageKey = `ik-homepage-draft:${siteVersion || "local"}`;
@@ -122,10 +123,16 @@ export function CompanyIntroduction() {
   }
 
   return <section id="about" className={`company-introduction ${editing ? "is-editing" : ""}`} aria-labelledby="introduction-title">
+    <div className="reading-watermark-layer" aria-hidden="true"><div className="reading-watermark-sticky"><Image src={assetUrl("/brand-seal.png")} alt="" width={900} height={900} unoptimized className="reading-watermark" /></div></div>
+    <div className="connection-ribbon">
+      <div className="connection-ribbon-track">
+        {[0, 1].map((repeat) => <div className="connection-ribbon-group" key={repeat} aria-hidden={repeat === 1}>{sectors.map((sector) => <span key={sector.id}><Icon name={sector.id} />{sector.name}<i /></span>)}</div>)}
+      </div>
+    </div>
     <div className="section-shell">
       <div className="intro-topline">
         <span className="eyebrow"><span className="section-number">01 /</span> INTRODUCING IK DYNAMIC CONNECT</span>
-        <button className="intro-edit-toggle" onClick={() => setEditing(!editing)} aria-expanded={editing} aria-controls="introduction-editor"><Icon name={editing ? "check" : "spark"} />{editing ? "Finish editing" : "Edit this introduction"}</button>
+        <div className="intro-topline-actions"><IntroductionMotionControl /><button className="intro-edit-toggle" onClick={() => setEditing(!editing)} aria-expanded={editing} aria-controls="introduction-editor"><Icon name={editing ? "check" : "spark"} />{editing ? "Finish editing" : "Edit this introduction"}</button></div>
       </div>
       {(saved.content || working) && <p className="local-draft-label">Local draft preview — only visible in this browser. The published website is unchanged.</p>}
       {editing && <div id="introduction-editor" className="intro-editor">
@@ -142,13 +149,13 @@ export function CompanyIntroduction() {
       {message && <p className="intro-status" role="status">{message}</p>}
 
       <div id="approach" className="introduction-story">
-        <div>
-          {editing ? <label className="intro-field"><span>Introduction heading</span><textarea value={content.introTitle} maxLength={140} rows={3} onChange={(event) => update({ introTitle: event.target.value })} /></label> : <h2 id="introduction-title">{content.introTitle}</h2>}
+        <div className="intro-heading-column">
+          {editing ? <label className="intro-field"><span>Introduction heading</span><textarea value={content.introTitle} maxLength={140} rows={3} onChange={(event) => update({ introTitle: event.target.value })} /></label> : <div className="intro-heading-sticky"><span className="intro-chapter-number" aria-hidden="true">01/</span><h2 id="introduction-title">{content.introTitle.split("\n").map((line, index) => <span className="intro-title-line" key={index}>{line}{"\n"}</span>)}</h2><span className="intro-reading-progress" aria-hidden="true" /></div>}
           {editing && <h2 id="introduction-title" className="visually-hidden">Edit the company introduction</h2>}
-          <span className="intro-rule" />
+          {editing && <span className="intro-rule" />}
         </div>
-        <div>
-          {editing ? <label className="intro-field"><span>Company introduction</span><textarea value={content.introBody} maxLength={2500} rows={9} onChange={(event) => update({ introBody: event.target.value })} /></label> : <p className="introduction-body">{content.introBody}</p>}
+        <div className="intro-narrative">
+          {editing ? <label className="intro-field"><span>Company introduction</span><textarea value={content.introBody} maxLength={2500} rows={9} onChange={(event) => update({ introBody: event.target.value })} /></label> : <div className="intro-reading-chapters">{content.introBody.split(/\n\s*\n/).filter((paragraph) => paragraph.trim()).map((paragraph, index) => <div className="intro-reading-chapter" key={index}><span className="intro-paragraph-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span><p className="introduction-body">{paragraph}</p></div>)}</div>}
           <div className="intro-sector-links">{sectors.map((sector) => <Link href={`/sectors/${sector.id}`} key={sector.id}><Icon name={sector.id} />{sector.shortName}<Icon name="arrow" /></Link>)}</div>
         </div>
       </div>

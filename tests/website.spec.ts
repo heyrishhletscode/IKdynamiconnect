@@ -119,7 +119,7 @@ test("mobile navigation, layout and reduced motion stay usable", async ({ page }
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-motion", "paused");
   await page.locator(".globe-canvas").focus();
-  await expect(page.getByRole("button", { name: "Reduced motion enabled" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Reduced motion enabled", exact: true })).toBeDisabled();
   await expect(page.locator(".globe-label-cloud")).toBeVisible();
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("button", { name: "Our sectors", exact: true }).click();

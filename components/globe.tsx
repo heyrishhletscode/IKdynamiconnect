@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { sectors } from "@/lib/sectors";
 import { assetUrl } from "@/lib/site";
@@ -23,12 +24,14 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
     if (!host) return;
     let disposed = false;
     let cleanup: (() => void) | undefined;
+    let brandTexture: import("three").Texture | undefined;
     const controller = new AbortController();
 
     async function init() {
-      const [THREE, response] = await Promise.all([
+      const [THREE, response, { DecalGeometry }] = await Promise.all([
         import("three"),
-        fetch(assetUrl("/land-points.json"), { signal: controller.signal })
+        fetch(assetUrl("/land-points.json"), { signal: controller.signal }),
+        import("three/addons/geometries/DecalGeometry.js")
       ]);
       if (!response.ok) throw new Error("The globe map could not be loaded.");
       const coordinates: unknown = await response.json();
@@ -36,6 +39,9 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
         throw new Error("The globe map has invalid coordinates.");
       }
       if (disposed || !host) return;
+      brandTexture = await new THREE.TextureLoader().loadAsync(assetUrl("/brand-seal.png"));
+      if (disposed) { brandTexture.dispose(); brandTexture = undefined; return; }
+      brandTexture.colorSpace = THREE.SRGBColorSpace;
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
       renderer.setClearColor(0x000000, 0);
@@ -56,6 +62,31 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
       geometries.push(sphereGeometry);
       materials.push(sphereMaterial);
       world.add(new THREE.Mesh(sphereGeometry, sphereMaterial));
+
+      // Project the supplied seal onto a curved surface in globe-local coordinates.
+      const sealNormal = new THREE.Vector3(0.80, 0.12, 0.59).normalize();
+      const sealOrientation = new THREE.Euler().setFromQuaternion(
+        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), sealNormal)
+      );
+      const sealGeometry = new DecalGeometry(
+        new THREE.Mesh(sphereGeometry, sphereMaterial),
+        sealNormal.clone(), sealOrientation, new THREE.Vector3(0.70, 0.70, 0.4)
+      );
+      const sealPositions = sealGeometry.getAttribute("position");
+      const surfacePoint = new THREE.Vector3();
+      for (let index = 0; index < sealPositions.count; index++) {
+        surfacePoint.fromBufferAttribute(sealPositions, index).normalize().multiplyScalar(1.018);
+        sealPositions.setXYZ(index, surfacePoint.x, surfacePoint.y, surfacePoint.z);
+      }
+      sealGeometry.computeVertexNormals();
+      brandTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      const sealMaterial = new THREE.MeshPhongMaterial({
+        map: brandTexture, transparent: true, opacity: 0.96, shininess: 12,
+        depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
+      });
+      geometries.push(sealGeometry);
+      materials.push(sealMaterial);
+      world.add(new THREE.Mesh(sealGeometry, sealMaterial));
       scene.add(new THREE.AmbientLight(0x9aaeff, 1.5));
       const light = new THREE.DirectionalLight(0xffffff, 2);
       light.position.set(-3, 4, 5);
@@ -201,6 +232,8 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
         renderer.domElement.removeEventListener("webglcontextlost", contextLost);
         geometries.forEach((geometry) => geometry.dispose());
         materials.forEach((material) => material.dispose());
+        brandTexture?.dispose();
+        brandTexture = undefined;
         renderer.dispose();
         renderer.domElement.remove();
       };
@@ -210,6 +243,8 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
       if (disposed) return;
       console.error("Globe unavailable:", error);
       cleanup?.();
+      brandTexture?.dispose();
+      brandTexture = undefined;
       setFailed(true);
     });
     return () => { disposed = true; controller.abort(); cleanup?.(); };
@@ -232,7 +267,7 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
       <div className="globe-halo" />
       <div className="orbital orbital-one" /><div className="orbital orbital-two" />
       <span className="orbit-dot orbit-dot-one" /><span className="orbit-dot orbit-dot-two" />
-      <div className={`globe-fallback ${ready ? "is-hidden" : ""}`} aria-hidden="true"><div /><div /><div /></div>
+      <div className={`globe-fallback ${ready ? "is-hidden" : ""}`} aria-hidden="true"><div /><div /><div /><Image className="fallback-seal" src={assetUrl("/brand-seal.png")} width={220} height={220} unoptimized alt="" /></div>
       <button ref={mount} className={`globe-canvas ${ready ? "is-ready" : ""}`} type="button"
         aria-label={failed ? "Static globe: explore our sectors" : "Explore our sectors"}
         aria-expanded={revealed} aria-controls="globe-sector-links" aria-describedby="globe-instructions"
@@ -241,8 +276,10 @@ export function Globe({ paused, children }: { paused: boolean; children?: React.
     </div>
     <span id="globe-instructions" className="visually-hidden">Hover, tap or focus the globe to reveal four sectors. Drag horizontally to rotate. Press Escape to close the choices.</span>
     <div id="globe-sector-links" className="globe-links" aria-label="Explore our four sectors" aria-hidden={!revealed}>
-      {sectors.map((sector) => <Link href={`/sectors/${sector.id}`} tabIndex={revealed ? 0 : -1} className={`globe-label globe-label-${sector.id}`} key={sector.id}>
-        <span className={`label-icon theme-${sector.id}`}><Icon name={sector.id} /></span><strong>{sector.shortName}</strong><Icon name="arrow" />
+      {sectors.map((sector) => <Link href={`/sectors/${sector.id}`} tabIndex={revealed ? 0 : -1} className={`globe-label globe-label-${sector.id} theme-${sector.id}`} key={sector.id}>
+        <span className="sector-orbit-icon"><Icon name={sector.id} /></span>
+        <span className="globe-label-copy"><strong>{sector.name}</strong><small>{sector.tags.slice(0, 2).join(" / ")}</small></span>
+        <span className="sector-orbit-number" aria-hidden="true">{sector.number}</span><Icon name="arrow" />
       </Link>)}
     </div>
     {failed && <p className="globe-render-notice" role="status">Static globe preview. All sectors remain available.</p>}
