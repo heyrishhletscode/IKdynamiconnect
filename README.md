@@ -4,7 +4,7 @@ An independent website in `dynamic-connect`. The existing cricket academy and ot
 
 ## Saved versions
 
-The first design baseline is `v1.0.0`. Version `v1.0.3` introduced the editable introduction; `v1.0.4` added branded motion. Version `v1.0.5` replaces the circular logo badge with an engraved surface and a scroll-driven India particle reveal. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the screenshots in `previews`.
+The first design baseline is `v1.0.0`. The latest edition, `v1.0.6`, adds an original telecom-office walk-through leading into the engraved globe portal and existing editable homepage. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the screenshots in `previews`.
 
 The source and saved versions are available in the public repository [heyrishhletscode/IKdynamiconnect](https://github.com/heyrishhletscode/IKdynamiconnect).
 
@@ -15,13 +15,18 @@ The source and saved versions are available in the public repository [heyrishhle
 - Globe introduction edition: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.3/
 - Branded motion edition: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.4/
 - Engraved India journey: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.5/
+- Telecom-office entrance: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.6/
 - Published website versions: https://heyrishhletscode.github.io/IKdynamiconnect/versions/
 
 GitHub Pages serves the `gh-pages` branch. The root redirects to the latest published version; version folders are never overwritten. Earlier v1.0.0/v1.0.1 snapshots remain available as source releases rather than hosted sites. No third-party hosting account is used.
 
 This is a public **design-review preview**, not a live sales/application service. The public form creates a downloadable text brief in the visitor's browser. It does not upload contact information, email the company or send anything to providers. The original local Node edition still supports local-only enquiry storage.
 
-### The India journey
+### The office and globe journey
+
+The entrance is an original stylized telecom office, not a replica of Razorpay's scene. A procedural technician walks along a network-lit aisle as the user scrolls. Four displays introduce Telecom, Cloud Services, Consultancy and Banking & Fintech. Their accessible hover/focus choices follow the displays' projected screen positions. A central **IK World** globe portal replaces a conventional screen.
+
+The camera travels through the office, the office fades away, and the globe takes over the frame before the particle reveal. A scroll cue also provides a direct link to the homepage introduction. The character is an anonymous procedural illustration, not a real employee, founder, motion-captured person or copied reference model.
 
 The globe uses one engraved surface and a connected dot field, not a flat seal pasted over the planet. `brand-engraving.png` extracts the central IK monogram from the supplied logo; it shapes the surface's color/relief maps and gold dots. The globe turns to the India hub at 22 N / 78 E, the camera moves closer, and a GPU particle wave expands outward from that hub as the introduction appears. Native scroll position controls the sequence in both directions.
 
@@ -73,7 +78,7 @@ This creates an isolated `.pages-build` with only application/configuration/publ
 For a local static check, run `python -m http.server 3011 --bind 127.0.0.1 --directory .pages-preview` in one terminal. In another:
 
 ```powershell
-$env:PUBLIC_TEST_URL = 'http://127.0.0.1:3011/IKdynamiconnect/versions/v1.0.5'
+$env:PUBLIC_TEST_URL = 'http://127.0.0.1:3011/IKdynamiconnect/versions/v1.0.6'
 npx.cmd playwright test pages.spec.ts
 ```
 
@@ -102,6 +107,7 @@ The new homepage uses only these presentation patterns; IK Dynamic Connect remai
 - Globe geography: [Natural Earth 1:110m land](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson), [public domain](https://www.naturalearthdata.com/about/terms-of-use/). `scripts\prepare-assets.mjs` derives the local land-point asset; it is not a runtime external service.
 - Manrope variable font: [Google Fonts](https://github.com/google/fonts/tree/main/ofl/manrope), SIL Open Font License, retained in `public\fonts\OFL.txt`.
 - SIM, cloud, people, card and orbital graphics are original CSS/SVG/Three.js compositions. The illustrative card is not a financial product issued by the company.
+- `lib\telecom-office.ts` creates the room, service-display textures, headset technician, walking rig and portal furniture procedurally. It uses no downloaded person/model or reference-site artwork.
 
 ## Checks
 

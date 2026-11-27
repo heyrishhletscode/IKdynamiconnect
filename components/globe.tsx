@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { sectors } from "@/lib/sectors";
+import { sectors, type SectorId } from "@/lib/sectors";
 import { assetUrl } from "@/lib/site";
 import { Icon } from "./icon";
 
@@ -15,8 +15,10 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
   children?: React.ReactNode;
 }) {
   const mount = useRef<HTMLButtonElement>(null);
+  const sectorLinks = useRef(new Map<SectorId, HTMLAnchorElement>());
   const dragged = useRef(false);
   const animationPaused = useRef(paused);
+  const interacting = useRef(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -24,6 +26,7 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
   const [focused, setFocused] = useState(false);
   const revealed = !travelling && (expanded || hovered || focused);
   useEffect(() => { animationPaused.current = paused; }, [paused]);
+  useEffect(() => { interacting.current = revealed; }, [revealed]);
 
   useEffect(() => {
     const host = mount.current;
@@ -31,13 +34,15 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
     let disposed = false;
     let cleanup: (() => void) | undefined;
     const textures: import("three").Texture[] = [];
+    let disposeOffice: (() => void) | undefined;
     const controller = new AbortController();
 
     async function init() {
-      const [THREE, response, { createEngravedGlobe, globeLocation, INDIA, smoothRange }] = await Promise.all([
+      const [THREE, response, { createEngravedGlobe, globeLocation, INDIA, smoothRange }, { createTelecomOffice }] = await Promise.all([
         import("three"),
         fetch(assetUrl("/land-points.json"), { signal: controller.signal }),
-        import("@/lib/globe-journey")
+        import("@/lib/globe-journey"),
+        import("@/lib/telecom-office")
       ]);
       if (!response.ok) throw new Error("The globe map could not be loaded.");
       const coordinates: unknown = await response.json();
@@ -48,7 +53,7 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       const engraving = await new THREE.ImageLoader().loadAsync(assetUrl("/brand-engraving.png"));
       if (disposed) return;
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setClearColor(0x000000, 0);
       renderer.domElement.setAttribute("aria-hidden", "true");
       host.appendChild(renderer.domElement);
@@ -58,6 +63,9 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       const world = new THREE.Group();
       world.rotation.set(0.13, -0.95, -0.12);
       scene.add(world);
+      const office = createTelecomOffice(engraving);
+      scene.add(office.group);
+      disposeOffice = office.dispose;
       const geometries: InstanceType<typeof THREE.BufferGeometry>[] = [];
       const materials: InstanceType<typeof THREE.Material>[] = [];
       const lineMaterials: { material: InstanceType<typeof THREE.LineBasicMaterial>; opacity: number }[] = [];
@@ -145,12 +153,21 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         new THREE.Euler(INDIA.latitude * Math.PI / 180, -INDIA.longitude * Math.PI / 180, 0)
       );
       let baseCameraZ = 4.1;
+      let viewportWidth = 1080;
+      let viewportHeight = 800;
+      let officeTime = 0;
+      const officeCamera = new THREE.Vector3();
+      const portalCamera = new THREE.Vector3();
+      const lookTarget = new THREE.Vector3();
+      const projected = new THREE.Vector3();
       let travel = 0;
       let dirty = true;
       const resize = new ResizeObserver(() => {
         const { width, height } = host.getBoundingClientRect();
         if (!width || !height) return;
         renderer.setSize(width, height);
+        viewportWidth = width;
+        viewportHeight = height;
         camera.aspect = width / height;
         baseCameraZ = 4.1 / Math.min(1, camera.aspect);
         art.material.uniforms.uViewport.value = height;
@@ -204,24 +221,53 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       renderer.domElement.addEventListener("webglcontextlost", contextLost);
       const animate = (time: number) => {
         frame = requestAnimationFrame(animate);
-        const delta = Math.min((time - lastTime) / 1000, 0.04);
+        if (document.hidden || !visible) { lastTime = time; return; }
+        if (time - lastTime < 1000 / 30) return;
+        const delta = Math.min((time - lastTime) / 1000, 0.06);
         lastTime = time;
-        if (document.hidden || !visible) return;
         const previousTravel = travel;
         const target = animationPaused.current ? 0 : progress.current;
         travel = animationPaused.current ? 0 : travel + (target - travel) * (1 - Math.exp(-delta * 10));
         if (Math.abs(target - travel) < 0.0001) travel = target;
         if (travel !== previousTravel) dirty = true;
-        if (travel === 0 && !dragging && !hover && !animationPaused.current) {
+        if (travel === 0 && !dragging && !hover && !interacting.current && !animationPaused.current) {
           driftTime += delta;
           world.rotation.y = -0.95 + userRotation + Math.sin(driftTime * 0.09) * 0.3;
           dirty = true;
         }
         if (travel === 0) idleRotation.copy(world.quaternion);
-        const focus = smoothRange(0.015, 0.5, travel);
-        const burst = smoothRange(0.36, 0.98, travel);
+        if (!animationPaused.current && travel < 0.64 && (!interacting.current || travel > 0)) {
+          officeTime += delta;
+          dirty = true;
+        }
+        if (!dirty) return;
+        const approach = smoothRange(0, 0.58, travel);
+        const focus = smoothRange(0.48, 0.76, travel);
+        const burst = smoothRange(0.70, 1, travel);
         world.quaternion.slerpQuaternions(idleRotation, indiaRotation, focus);
-        camera.position.z = THREE.MathUtils.lerp(baseCameraZ, 1 + 1.6 / Math.min(1, camera.aspect), focus);
+        const aspectFit = Math.min(1, camera.aspect);
+        officeCamera.set(4.4 * aspectFit, 1.8, 10.8 / aspectFit);
+        portalCamera.set(0, 0, baseCameraZ);
+        camera.position.lerpVectors(officeCamera, portalCamera, approach);
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, 1 + 1.6 / aspectFit, focus);
+        camera.position.y *= 1 - focus;
+        camera.position.x *= 1 - focus;
+        camera.fov = 45 - approach * 9;
+        lookTarget.set(0, -0.45 * (1 - approach), 1.0 * (1 - approach));
+        camera.lookAt(lookTarget);
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        office.update(travel, officeTime);
+        office.anchors.forEach((anchor, id) => {
+          const link = sectorLinks.current.get(id);
+          if (!link) return;
+          anchor.getWorldPosition(projected).project(camera);
+          const scale = Math.max(0.68, Math.min(1, camera.aspect));
+          const inset = 94 * scale + 8;
+          link.style.left = `${Math.max(inset, Math.min(viewportWidth - inset, (projected.x * 0.5 + 0.5) * viewportWidth))}px`;
+          link.style.top = `${Math.max(90, Math.min(viewportHeight - 140, (-projected.y * 0.5 + 0.5) * viewportHeight))}px`;
+          link.style.setProperty("--station-scale", String(scale));
+        });
         sphereMaterial.opacity = 1 - smoothRange(0.06, 0.64, burst);
         sphereMaterial.depthWrite = sphereMaterial.opacity > 0.98;
         art.material.uniforms.uBurst.value = burst;
@@ -252,6 +298,8 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         geometries.forEach((geometry) => geometry.dispose());
         materials.forEach((material) => material.dispose());
         textures.forEach((texture) => texture.dispose());
+        disposeOffice?.();
+        disposeOffice = undefined;
         renderer.dispose();
         renderer.domElement.remove();
       };
@@ -262,13 +310,15 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       console.error("Globe unavailable:", error);
       cleanup?.();
       if (!cleanup) textures.forEach((texture) => texture.dispose());
+      disposeOffice?.();
+      disposeOffice = undefined;
       setFailed(true);
       onUnavailable();
     });
     return () => { disposed = true; controller.abort(); cleanup?.(); };
   }, [progress, onUnavailable]);
 
-  return <div className={`globe-experience ${revealed ? "is-revealed" : ""} ${travelling ? "is-travelling" : ""}`}
+  return <div className={`globe-experience ${ready ? "is-office" : ""} ${revealed ? "is-revealed" : ""} ${travelling ? "is-travelling" : ""}`}
     onPointerLeave={() => setHovered(false)}
     onFocus={() => setFocused(true)}
     onBlur={(event) => {
@@ -292,16 +342,17 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
         onClick={(event) => { if (event.detail === 0 || !dragged.current) setExpanded(!expanded); }} />
     </div>
-    <span id="globe-instructions" className="visually-hidden">Hover, tap or focus the globe to reveal four sectors. Drag horizontally to rotate. Scroll to travel into India and reveal the company introduction. Press Escape to close the choices.</span>
+    <span id="globe-instructions" className="visually-hidden">Explore an original telecom office with a walking technician, four service displays and a central globe portal. Hover, tap or focus to choose a sector. Scroll to walk through the office and enter the globe, revealing the company homepage. Press Escape to close the choices.</span>
     <div className="india-caption" aria-hidden="true"><span />INDIA<small>22° N / 78° E</small></div>
     <div id="globe-sector-links" className="globe-links" aria-label="Explore our four sectors" aria-hidden={!revealed}>
-      {sectors.map((sector) => <Link href={`/sectors/${sector.id}`} tabIndex={revealed ? 0 : -1} className={`globe-label globe-label-${sector.id} theme-${sector.id}`} key={sector.id}>
+      {sectors.map((sector) => <Link href={`/sectors/${sector.id}`} ref={(element) => { if (element) sectorLinks.current.set(sector.id, element); else sectorLinks.current.delete(sector.id); }} tabIndex={revealed ? 0 : -1} className={`globe-label globe-label-${sector.id} theme-${sector.id}`} key={sector.id}>
         <span className="sector-orbit-icon"><Icon name={sector.id} /></span>
         <span className="globe-label-copy"><strong>{sector.name}</strong><small>{sector.tags.slice(0, 2).join(" / ")}</small></span>
         <span className="sector-orbit-number" aria-hidden="true">{sector.number}</span><Icon name="arrow" />
       </Link>)}
     </div>
     {failed && <p className="globe-render-notice" role="status">Static globe preview. All sectors remain available.</p>}
+    <a className="office-enter" href="#about"><span />Scroll into the IK world<Icon name="arrow" /></a>
     {children}
   </div>;
 }

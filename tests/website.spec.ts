@@ -4,7 +4,7 @@ import { readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { sectors } from "../lib/sectors";
 
-test("globe-only opening reveals sectors on hover and pauses motion", async ({ page }) => {
+test("office opening reveals projected sector choices and pauses motion", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -18,7 +18,8 @@ test("globe-only opening reveals sectors on hover and pauses motion", async ({ p
   expect(globe).not.toBeNull();
   await page.mouse.move(globe!.x + globe!.width / 2, globe!.y + globe!.height / 2);
   await expect(page.locator(".globe-label-telecom")).toBeVisible();
-  await expect(page.locator(".globe-core")).toHaveCSS("scale", "1.055");
+  await expect(page.locator(".globe-experience")).toHaveClass(/is-office/);
+  await expect(page.getByRole("link", { name: "Scroll into the IK world" })).toBeVisible();
   await page.getByRole("button", { name: "Pause page motion" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-motion", "paused");
   await page.keyboard.press("Escape");

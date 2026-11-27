@@ -69,12 +69,14 @@ export function HeroExperience() {
         const distance = Math.max(1, bounds.height - (innerHeight - header));
         const value = reduced || unavailable || paused ? 0 : Math.max(0, Math.min(1, (header - bounds.top) / distance));
         progress.current = value;
-        setTravelling(value > 0.025);
-        section.dataset.journeyPhase = value < 0.025 ? "orbit" : value < 0.48 ? "india" : value < 0.92 ? "burst" : "introduction";
+        setTravelling(value > 0.12);
+        section.dataset.journeyPhase = value < 0.025 ? "orbit" : value < 0.48 ? "office" : value < 0.76 ? "india" : value < 0.95 ? "burst" : "introduction";
         stage.style.setProperty("--journey-progress", String(value));
         stage.style.setProperty("--journey-halo", String(1 - Math.min(1, value / 0.4)));
-        const caption = Math.min(Math.max(0, Math.min(1, (value - 0.16) / 0.14)), Math.max(0, Math.min(1, (0.66 - value) / 0.12)));
+        const caption = Math.min(Math.max(0, Math.min(1, (value - 0.5) / 0.1)), Math.max(0, Math.min(1, (0.8 - value) / 0.08)));
         stage.style.setProperty("--india-caption", String(caption));
+        const lighten = Math.max(0, Math.min(1, (value - 0.45) / 0.3));
+        section.style.backgroundColor = `rgb(${Math.round(7 + lighten * 243)},${Math.round(20 + lighten * 231)},${Math.round(43 + lighten * 205)})`;
       });
     };
     update();

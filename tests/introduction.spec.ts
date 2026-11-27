@@ -4,7 +4,7 @@ import path from "node:path";
 
 const home = process.env.PUBLIC_TEST_URL ? `${process.env.PUBLIC_TEST_URL.replace(/\/$/, "")}/` : "/";
 
-test("keyboard and touch open sector choices without replacing the globe-only landing", async ({ page, browser }) => {
+test("keyboard and touch open the office sector displays", async ({ page, browser }) => {
   await page.goto(home);
   await expect(page.locator(".globe-label-cloud")).not.toBeVisible();
   await page.locator(".globe-canvas").focus();
@@ -14,6 +14,7 @@ test("keyboard and touch open sector choices without replacing the globe-only la
   await page.keyboard.press("Escape");
   await expect(page.locator(".globe-label-telecom")).not.toBeVisible();
   await expect(page.locator(".nav-sector")).not.toBeFocused();
+  await page.close();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
   try {
     const touch = await context.newPage();
@@ -62,7 +63,7 @@ test("intro, founder photo and partner drafts persist and export without publish
   expect(draft).toMatchObject({ introTitle: "A connected future.", founderName: "Preview Founder" });
   expect(draft.founderPhoto).toMatch(/^data:image\/(?:webp|png);base64,/);
   expect(draft.partners[0].image).toMatch(/^data:image\/(?:webp|png);base64,/);
-  const other = await browser.newContext();
+  const other = await browser.newContext({ reducedMotion: "reduce" });
   try {
     const visitor = await other.newPage();
     await visitor.goto(new URL(home, "http://127.0.0.1:3010").href);
@@ -130,7 +131,7 @@ test("icon-led hover choices and the branded globe asset load without changing s
   await expect(page.locator(".globe-label-telecom")).not.toBeVisible();
   await page.locator(".globe-canvas").focus();
   await expect(page.locator(".sector-orbit-icon")).toHaveCount(4);
-  expect((await page.locator(".sector-orbit-icon").first().boundingBox())!.width).toBeGreaterThanOrEqual(56);
+  await expect.poll(async () => (await page.locator(".sector-orbit-icon").first().boundingBox())!.width).toBeGreaterThanOrEqual(56);
   await page.getByRole("button", { name: "Pause page motion", exact: true }).click();
   await page.screenshot({ path: "test-results/branded-globe-hover.png" });
   expect(assets.length).toBeGreaterThan(0);
@@ -138,7 +139,8 @@ test("icon-led hover choices and the branded globe asset load without changing s
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move forward. With more clarity.");
 });
 
-test("scrolling focuses India, breaks the globe into particles and reverses cleanly", async ({ page }) => {
+test("the office walk-through enters the globe portal and reveals the homepage", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -151,17 +153,22 @@ test("scrolling focuses India, breaks the globe into particles and reverses clea
     const box = element.getBoundingClientRect();
     return { start: scrollY + box.top - header, distance: box.height - (innerHeight - header) };
   });
-  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), positions.start + positions.distance * 0.44);
+  await page.screenshot({ path: "test-results/office-entry.png" });
+  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), positions.start + positions.distance * 0.22);
+  await expect(page.locator(".globe-gateway")).toHaveAttribute("data-journey-phase", "office");
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: "test-results/office-walk.png" });
+  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), positions.start + positions.distance * 0.64);
   await expect(page.locator(".globe-gateway")).toHaveAttribute("data-journey-phase", "india");
   await expect(page.locator(".india-caption")).toHaveCSS("opacity", "1");
   await expect(page.locator(".globe-canvas")).toBeDisabled();
   await expect(page.locator(".globe-label-cloud")).not.toBeVisible();
   await page.waitForTimeout(700);
-  await page.screenshot({ path: "test-results/india-focus.png" });
-  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), positions.start + positions.distance * 0.7);
+  await page.screenshot({ path: "test-results/portal-focus.png" });
+  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), positions.start + positions.distance * 0.86);
   await expect(page.locator(".globe-gateway")).toHaveAttribute("data-journey-phase", "burst");
   await page.waitForTimeout(700);
-  await page.screenshot({ path: "test-results/india-burst.png" });
+  await page.screenshot({ path: "test-results/portal-burst.png" });
   await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), positions.start + positions.distance);
   await expect(page.locator(".globe-gateway")).toHaveAttribute("data-journey-phase", "introduction");
   expect(await page.locator("#about").evaluate((element) => element.getBoundingClientRect().top)).toBeLessThan(600);

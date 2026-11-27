@@ -1,5 +1,17 @@
 # Website versions
 
+## v1.0.6 - 2026-11-27
+
+Original telecom-office walk-through.
+
+- Replaced the isolated globe opening with an original 3D telecom office: network racks, data paths, four service displays and a central IK World globe portal.
+- Added a procedurally modelled technician with a headset, IK uniform mark, coordinated arm movement and two-bone walking legs driven by scroll distance.
+- Added a camera walk-through that approaches the portal, then continues into the globe and particle reveal of the existing homepage.
+- Projected the accessible sector choices onto their service stations; kept keyboard, touch, reduced-motion and fallback paths.
+- Preserved all company/founder/partner editing, service pages and earlier versions.
+
+The reference informed the interaction concept only. The room, character, motion, panels and graphics are original procedural work; no Razorpay scene, character, code or artwork is included.
+
 ## v1.0.5 - 2026-11-27
 
 Engraved globe and India particle reveal.
