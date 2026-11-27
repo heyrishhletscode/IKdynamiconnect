@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "introTitle": "One connection.\nA world of possibility.",
+  "introBody": "We are IK Dynamic Connect. Rooted in telecom and driven by possibility, we bring together connectivity, cloud services, consultancy and financial-service enquiries under one name.\n\nOur approach begins with listening. We take the time to understand your business, your people and your next step, then bring the right services into focus.",
+  "founderName": "",
+  "founderRole": "",
+  "founderBio": "",
+  "founderPhoto": "",
+  "partners": [
+    { "id": "partner-1", "name": "", "image": "" },
+    { "id": "partner-2", "name": "", "image": "" },
+    { "id": "partner-3", "name": "", "image": "" }
+  ]
+}
