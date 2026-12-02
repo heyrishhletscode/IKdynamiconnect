@@ -4,7 +4,7 @@ An independent website in `dynamic-connect`. The existing cricket academy and ot
 
 ## Saved versions
 
-The first design baseline is `v1.0.0`. The latest edition, `v1.0.7`, adds a four-quarter sector ring, logo-inspired globe styling and cropped low rear-angle office shots. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the screenshots in `previews`.
+The first design baseline is `v1.0.0`. The latest edition, `v1.0.8`, lightens the office, replaces the wireframe figure with a textured human character and adds a soft-orange introduction background. Each delivered correction receives its own commit and version tag. See [the version history](CHANGELOG.md), [retrieval and publishing instructions](VERSIONING.md), and the screenshots in `previews`.
 
 The source and saved versions are available in the public repository [heyrishhletscode/IKdynamiconnect](https://github.com/heyrishhletscode/IKdynamiconnect).
 
@@ -17,6 +17,7 @@ The source and saved versions are available in the public repository [heyrishhle
 - Engraved India journey: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.5/
 - Telecom-office entrance: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.6/
 - Low-angle sector-ring edition: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.7/
+- Light office and human-character edition: https://heyrishhletscode.github.io/IKdynamiconnect/versions/v1.0.8/
 - Published website versions: https://heyrishhletscode.github.io/IKdynamiconnect/versions/
 
 GitHub Pages serves the `gh-pages` branch. The root redirects to the latest published version; version folders are never overwritten. Earlier v1.0.0/v1.0.1 snapshots remain available as source releases rather than hosted sites. No third-party hosting account is used.
@@ -25,15 +26,15 @@ This is a public **design-review preview**, not a live sales/application service
 
 ### The office and globe journey
 
-The entrance is an original stylized telecom office, not a replica of Razorpay's scene. Low rear-angle tracking crops the technician at the frame edge instead of showing a complete character. Four in-scene displays introduce Telecom, Cloud Services, Consultancy and Banking & Fintech; hover highlights their physical frames and clicking opens the corresponding sector. A central **IK World** globe portal replaces a conventional screen.
+The entrance is an original light-blue and ivory telecom office, not a replica of Razorpay's scene. Low rear-angle tracking crops a textured, rigged human figure at the frame edge instead of showing a complete character. Four in-scene displays introduce Telecom, Cloud Services, Consultancy and Banking & Fintech; hover highlights their physical frames and clicking opens the corresponding sector. A central **IK World** globe portal replaces a conventional screen.
 
 Hover or tap the globe, or focus it with the keyboard, to reveal four curved sector quarters. Each quarter lifts and grows independently on hover or keyboard focus. These replace the previous floating rectangular cards. The ring follows the globe's screen position, remains accessible on touch devices and disappears during portal travel. Escape closes it.
 
-The camera travels through the office, the office fades away, and the globe takes over the frame before the particle reveal. A scroll cue also provides a direct link to the homepage introduction. The character is an anonymous procedural illustration, not a real employee, founder, motion-captured person or copied reference model.
+The camera travels through the office, the office fades away, and the globe takes over the frame before the particle reveal. A scroll cue also provides a direct link to the homepage introduction. The former capsule-and-wireframe character is removed. Its replacement uses the CC0 "Brisk walk - Sam" model from Innerscene, with authored skeletal animation scrubbed by scroll distance. It is a synthetic human illustration, not real footage, an employee, a founder or Razorpay's character. Model-loading failures show the existing labelled static fallback; the old cartoon is not substituted.
 
 The globe combines royal-blue oceans, filled light-blue continents and a pale grid inspired by the supplied logo, not a flat seal pasted over the planet. `brand-engraving.png` extracts the original IK monogram for the surface's color/relief maps, with bold gold **IK DYNAMIC CONNECT** lettering. The geographical atlas is Natural Earth data, not an exact reconstruction of the photographed logo's map. The globe turns to the India hub at 22 N / 78 E, the camera moves closer, and a GPU particle wave expands outward from that hub as the introduction appears. Native scroll position controls the sequence in both directions.
 
-The existing faint seal watermark remains behind reading content. Reduced-motion preferences and unavailable WebGL bypass the long animated entrance. Motion controls remain available, and all introductions/photos/partners are editable as browser-local drafts.
+The existing faint seal watermark remains behind the soft-orange reading background. Reduced-motion preferences and unavailable WebGL bypass the long animated entrance. Motion controls remain available, and all introductions/photos/partners are editable as browser-local drafts.
 
 ### Edit the company introduction
 
@@ -81,7 +82,7 @@ This creates an isolated `.pages-build` with only application/configuration/publ
 For a local static check, run `python -m http.server 3011 --bind 127.0.0.1 --directory .pages-preview` in one terminal. In another:
 
 ```powershell
-$env:PUBLIC_TEST_URL = 'http://127.0.0.1:3011/IKdynamiconnect/versions/v1.0.7'
+$env:PUBLIC_TEST_URL = 'http://127.0.0.1:3011/IKdynamiconnect/versions/v1.0.8'
 npx.cmd playwright test pages.spec.ts
 ```
 
@@ -110,7 +111,10 @@ The new homepage uses only these presentation patterns; IK Dynamic Connect remai
 - Globe geography: [Natural Earth 1:110m land](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson), [public domain](https://www.naturalearthdata.com/about/terms-of-use/). `scripts\prepare-assets.mjs` derives `globe-surface.png` and the local land-point asset; neither uses a runtime external service.
 - Manrope variable font: [Google Fonts](https://github.com/google/fonts/tree/main/ofl/manrope), SIL Open Font License, retained in `public\fonts\OFL.txt`.
 - SIM, cloud, people, card and orbital graphics are original CSS/SVG/Three.js compositions. The illustrative card is not a financial product issued by the company.
-- `lib\telecom-office.ts` creates the room, service-display textures, headset technician, walking rig and portal furniture procedurally. It uses no downloaded person/model or reference-site artwork.
+- `lib\telecom-office.ts` creates the room, service-display textures and portal furniture procedurally. It uses no reference-site artwork.
+- `public\people\office-walker.glb`: [Brisk walk - Sam, Innerscene](https://www.innerscene.com/tools/library/3d-parts/brisk-walk-sam-3d-person-animated-bed03fa4), dedicated to [CC0](https://creativecommons.org/publicdomain/zero/1.0/), based on MakeHuman/MPFB CC0 assets. `public\people\NOTICE.txt` records the source and changes. `scripts\prepare-person.mjs <downloaded-source.glb>` reduces embedded texture payloads; the original geometry, skin and authored walk are preserved. `lib\walking-person.ts` applies the navy top, framing and scroll-synchronized playback. The model and textures are served locally with the website, with no external runtime asset requests.
+
+The local edition's CSP allows `blob:` connections for GLTFLoader's embedded-image decoding. No external asset hosts are added.
 
 ## Checks
 

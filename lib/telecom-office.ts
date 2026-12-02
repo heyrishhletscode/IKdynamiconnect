@@ -1,14 +1,15 @@
 import {
-  BoxGeometry, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3,
-  CylinderGeometry, DoubleSide, Group, LineBasicMaterial, Mesh, MeshBasicMaterial,
+  BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3,
+  Group, LineBasicMaterial, Mesh, MeshBasicMaterial,
   MeshPhongMaterial, PlaneGeometry, PointLight, SphereGeometry, SRGBColorSpace,
   TorusGeometry, TubeGeometry, Vector3, GridHelper, type Material, type Texture,
   type Object3D, type PerspectiveCamera
 } from "three";
 import { sectors, type SectorId } from "./sectors";
 import { smoothRange } from "./globe-journey";
+import type { WalkingPerson } from "./walking-person";
 
-export function createTelecomOffice(logo: HTMLImageElement) {
+export function createTelecomOffice(walker: WalkingPerson) {
   const group = new Group();
   const geometries: BufferGeometry[] = [];
   const materials: { material: Material; opacity: number }[] = [];
@@ -21,44 +22,38 @@ export function createTelecomOffice(logo: HTMLImageElement) {
     material.transparent = true;
     return material;
   };
-  const metal = keep(new MeshPhongMaterial({ color: 0x142642, shininess: 48, specular: 0x45678f }));
-  const edge = keep(new MeshBasicMaterial({ color: 0x769edb }));
-  const gold = keep(new MeshBasicMaterial({ color: 0xf1dc6e }));
-  const suit = keep(new MeshPhongMaterial({ color: 0x4a71b8, shininess: 16 }));
-  const joints = keep(new MeshPhongMaterial({ color: 0x152643, shininess: 20 }));
-  const face = keep(new MeshPhongMaterial({ color: 0xb8cbe5, shininess: 12 }));
-  const wire = keep(new MeshBasicMaterial({ color: 0xd5e5ff, wireframe: true, opacity: 0.18, depthWrite: false }));
-  function mesh(geometry: BufferGeometry, material: Material, parent = group, x = 0, y = 0, z = 0, grid = false) {
+  const metal = keep(new MeshPhongMaterial({ color: 0xaabbd5, shininess: 48, specular: 0xc3d0e5 }));
+  const wall = keep(new MeshPhongMaterial({ color: 0xe7edf6, shininess: 10 }));
+  const floor = keep(new MeshPhongMaterial({ color: 0xcbd6e6, shininess: 32 }));
+  const edge = keep(new MeshBasicMaterial({ color: 0x3764d8 }));
+  const gold = keep(new MeshBasicMaterial({ color: 0xdfb13d }));
+  const joints = keep(new MeshPhongMaterial({ color: 0x324a70, shininess: 20 }));
+  function mesh(geometry: BufferGeometry, material: Material, parent = group, x = 0, y = 0, z = 0) {
     geometries.push(geometry);
     const object = new Mesh(geometry, material);
     object.position.set(x, y, z);
     parent.add(object);
     pickable.push(object);
-    if (grid) {
-      const overlay = new Mesh(geometry, wire);
-      overlay.scale.setScalar(1.004);
-      object.add(overlay);
-    }
     return object;
   }
   const box = (width: number, height: number, depth: number, material: Material, parent = group, x = 0, y = 0, z = 0) =>
     mesh(new BoxGeometry(width, height, depth), material, parent, x, y, z);
 
-  box(14, 0.12, 30, metal, group, 0, -2.3, 8);
-  const grid = new GridHelper(24, 48, 0x527dac, 0x294663);
+  box(14, 0.12, 30, floor, group, 0, -2.3, 8);
+  const grid = new GridHelper(24, 48, 0x8fa9ce, 0xb7c7dd);
   grid.position.set(0, -2.23, 5);
   group.add(grid);
   geometries.push(grid.geometry);
   const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material];
-  gridMaterials.forEach((material) => { material.opacity = 0.48; keep(material); });
-  box(11, 5.7, 0.15, metal, group, 0, 0.5, -3.5);
+  gridMaterials.forEach((material) => { material.opacity = 0.26; keep(material); });
+  box(11, 5.7, 0.15, wall, group, 0, 0.5, -3.5);
   for (const x of [-5.1, 5.1]) {
-    box(0.18, 5.8, 24, metal, group, x, 0.55, 6);
+    box(0.18, 5.8, 24, wall, group, x, 0.55, 6);
     box(0.026, 4.2, 0.04, edge, group, x * 0.985, 0.35, 0.7);
   }
   for (const z of [-2.6, 1.2, 5.1]) {
-    box(10, 0.15, 0.2, metal, group, 0, 3.2, z);
-    box(8.6, 0.022, 0.03, edge, group, 0, 3.08, z);
+    box(10, 0.15, 0.2, wall, group, 0, 3.2, z);
+    box(8.6, 0.022, 0.03, metal, group, 0, 3.08, z);
   }
 
   const portal = new Group();
@@ -73,10 +68,10 @@ export function createTelecomOffice(logo: HTMLImageElement) {
   portalLabel.width = 768; portalLabel.height = 160;
   const portalContext = portalLabel.getContext("2d");
   if (!portalContext) throw new Error("The globe portal label could not be prepared.");
-  portalContext.fillStyle = "#0b1d39"; portalContext.fillRect(0, 0, 768, 160);
-  portalContext.fillStyle = "#f2de7c"; portalContext.textAlign = "center";
-  portalContext.font = "600 58px Manrope, Arial"; portalContext.fillText("IK WORLD", 384, 78);
-  portalContext.fillStyle = "#b5cbed"; portalContext.font = "500 20px Manrope, Arial";
+  portalContext.fillStyle = "#f8faff"; portalContext.fillRect(0, 0, 768, 160);
+  portalContext.fillStyle = "#234cc8"; portalContext.textAlign = "center";
+  portalContext.font = "800 58px Manrope, Arial"; portalContext.fillText("IK WORLD", 384, 78);
+  portalContext.fillStyle = "#536783"; portalContext.font = "600 20px Manrope, Arial";
   portalContext.fillText("TELECOM / CLOUD / PEOPLE / FINANCE", 384, 124);
   const portalTexture = new CanvasTexture(portalLabel); portalTexture.colorSpace = SRGBColorSpace;
   textures.push(portalTexture);
@@ -99,24 +94,24 @@ export function createTelecomOffice(logo: HTMLImageElement) {
     canvas.height = 640;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("The telecom office displays could not be prepared.");
-    context.fillStyle = "#0e2142";
+    context.fillStyle = "#f5f8ff";
     context.fillRect(0, 0, 512, 640);
-    context.strokeStyle = "#2a4772";
+    context.strokeStyle = "#dee7f5";
     context.lineWidth = 1;
     for (let y = 130; y < 640; y += 34) {
       context.beginPath(); context.moveTo(28, y); context.lineTo(484, y); context.stroke();
     }
-    context.fillStyle = "#f0df7e";
+    context.fillStyle = "#8b620d";
     context.font = "600 18px Manrope, Arial";
     context.fillText(`IK / SECTOR ${sector.number}`, 32, 43);
-    context.fillStyle = "#edf3ff";
-    context.font = "600 38px Manrope, Arial";
+    context.fillStyle = "#1c345c";
+    context.font = "700 38px Manrope, Arial";
     if (sector.id === "fintech") {
       context.fillText("Banking &", 32, 103); context.fillText("Fintech", 32, 147);
     } else {
       context.fillText(sector.name, 32, 108);
     }
-    context.strokeStyle = "#85b1ff";
+    context.strokeStyle = "#3e65d1";
     context.lineWidth = 4;
     if (sector.id === "telecom") {
       for (const radius of [48, 88, 128]) {
@@ -136,10 +131,10 @@ export function createTelecomOffice(logo: HTMLImageElement) {
       }
     } else {
       context.beginPath(); context.roundRect(118, 268, 276, 160, 18); context.stroke();
-      context.fillStyle = "#85b1ff"; context.fillRect(120, 306, 272, 14); context.fillRect(148, 375, 44, 8);
+      context.fillStyle = "#3e65d1"; context.fillRect(120, 306, 272, 14); context.fillRect(148, 375, 44, 8);
     }
     context.font = "500 22px Manrope, Arial";
-    context.fillStyle = "#b5c8e6";
+    context.fillStyle = "#526682";
     sector.tags.forEach((tag, line) => context.fillText(tag, 32, 526 + line * 35));
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
@@ -179,62 +174,28 @@ export function createTelecomOffice(logo: HTMLImageElement) {
       mesh(new SphereGeometry(0.018, 6, 6), index % 3 ? edge : gold, group, x - 0.2, -1.95 + index * 0.36, -1.71);
     }
   }
-  const light = new PointLight(0x77a2ff, 8, 11, 2);
+  const light = new PointLight(0xffffff, 3, 11, 2);
   light.position.set(-2, 1.2, 3);
   group.add(light);
-  const portalLight = new PointLight(0xe9dc8b, 5, 7, 2);
+  const portalLight = new PointLight(0xffeed9, 2, 7, 2);
   portalLight.position.set(0, 0.8, 1.8);
   group.add(portalLight);
 
-  const person = new Group();
-  person.position.set(-1.35, -2.25, 5.3);
+  const person = walker.group;
   group.add(person);
-  const torso = new Group();
-  person.add(torso);
-  const chest = mesh(new CapsuleGeometry(0.30, 0.46, 6, 16), suit, torso, 0, 0.55, 0, true);
-  chest.scale.set(1.15, 1, 0.72);
-  const pelvis = mesh(new CapsuleGeometry(0.22, 0.15, 5, 14), joints, torso, 0, 0.05, 0, true);
-  pelvis.scale.set(1.4, 0.8, 0.85);
-  mesh(new CylinderGeometry(0.075, 0.085, 0.16, 12), face, torso, 0, 1.08, 0);
-  const head = mesh(new SphereGeometry(0.20, 24, 16), face, torso, 0, 1.31, -0.015, true);
-  head.scale.set(0.84, 1.15, 0.9);
-  mesh(new SphereGeometry(0.202, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), joints, torso, 0, 1.34, 0);
-  mesh(new SphereGeometry(0.052, 10, 10), face, torso, 0, 1.30, -0.18);
-  mesh(new TorusGeometry(0.21, 0.018, 8, 32, Math.PI), joints, torso, 0, 1.30, 0);
-  for (const x of [-0.205, 0.205]) box(0.06, 0.15, 0.11, joints, torso, x, 1.29, 0);
-  const mic = new CatmullRomCurve3([new Vector3(-0.22, 1.28, 0), new Vector3(-0.24, 1.2, -0.19), new Vector3(-0.09, 1.19, -0.24)]);
-  mesh(new TubeGeometry(mic, 16, 0.012, 5, false), joints, torso);
-  const logoTexture = new CanvasTexture(logo);
-  logoTexture.colorSpace = SRGBColorSpace;
-  textures.push(logoTexture);
-  mesh(new PlaneGeometry(0.23, 0.25), keep(new MeshBasicMaterial({ map: logoTexture, transparent: true, side: DoubleSide })), torso, 0, 0.65, 0.221);
-  for (const x of [-0.24, 0.24]) box(0.045, 0.35, 0.035, gold, torso, x, 0.77, 0.20);
-
-  const legs = [-1, 1].map((side) => {
-    const hip = new Group();
-    hip.position.x = side * 0.17;
-    person.add(hip);
-    mesh(new CapsuleGeometry(0.115, 0.42, 5, 12), suit, hip, 0, -0.325, 0, true);
-    const knee = new Group(); knee.position.y = -0.65; hip.add(knee);
-    mesh(new SphereGeometry(0.105, 12, 10), joints, knee);
-    mesh(new CapsuleGeometry(0.092, 0.436, 5, 12), suit, knee, 0, -0.31, 0, true);
-    const ankle = new Group(); ankle.position.y = -0.62; knee.add(ankle);
-    box(0.23, 0.15, 0.42, joints, ankle, 0, 0, -0.08);
-    box(0.235, 0.028, 0.43, edge, ankle, 0, -0.064, -0.08);
-    return { hip, knee, ankle, side };
-  });
-  const arms = [-1, 1].map((side) => {
-    const shoulder = new Group(); shoulder.position.set(side * 0.39, 0.88, 0); torso.add(shoulder);
-    shoulder.rotation.z = side * -0.08;
-    mesh(new SphereGeometry(0.13, 14, 10), suit, shoulder, 0, 0, 0, true);
-    mesh(new CapsuleGeometry(0.09, 0.29, 5, 12), suit, shoulder, 0, -0.235, 0, true);
-    const elbow = new Group(); elbow.position.y = -0.47; shoulder.add(elbow);
-    elbow.rotation.x = -0.18;
-    mesh(new CapsuleGeometry(0.075, 0.27, 5, 12), suit, elbow, 0, -0.21, 0, true);
-    mesh(new SphereGeometry(0.095, 12, 10), face, elbow, 0, -0.45, 0);
-    return { shoulder, elbow, side };
-  });
-  const shadow = mesh(new PlaneGeometry(1.15, 0.72), keep(new MeshBasicMaterial({ color: 0x020914, opacity: 0.45, depthWrite: false })), group, -1.35, -2.218, 5.3);
+  pickable.push(...walker.pickable);
+  const shadowCanvas = document.createElement("canvas");
+  shadowCanvas.width = 128; shadowCanvas.height = 128;
+  const shadowContext = shadowCanvas.getContext("2d");
+  if (!shadowContext) throw new Error("The character's contact shadow could not be prepared.");
+  const gradient = shadowContext.createRadialGradient(64, 64, 8, 64, 64, 62);
+  gradient.addColorStop(0, "#21345570");
+  gradient.addColorStop(1, "#21345500");
+  shadowContext.fillStyle = gradient;
+  shadowContext.fillRect(0, 0, 128, 128);
+  const shadowMap = new CanvasTexture(shadowCanvas);
+  textures.push(shadowMap);
+  const shadow = mesh(new PlaneGeometry(1.45, 0.95), keep(new MeshBasicMaterial({ map: shadowMap, opacity: 0.6, depthWrite: false })), group, -1.35, -2.218, 5.3);
   shadow.rotation.x = -Math.PI / 2;
 
   function update(progress: number, time: number, camera: PerspectiveCamera) {
@@ -242,43 +203,23 @@ export function createTelecomOffice(logo: HTMLImageElement) {
     const followDistance = 2.55;
     const personZ = Math.max(-0.5, camera.position.z - followDistance);
     const distance = Math.max(0, 8.5 / fit - followDistance - personZ);
-    const phase = distance / 1.2;
-    const hipHeight = 1.28 + Math.sin(phase * Math.PI * 4) * 0.022;
     const halfView = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
     const framing = camera.aspect < 0.85 ? 1.42 : 0.99;
     const rearAngle = Math.atan2(camera.position.x, camera.position.z) + halfView * framing;
     person.position.set(camera.position.x - Math.tan(rearAngle) * followDistance, -2.25, personZ);
-    torso.position.y = hipHeight;
-    torso.rotation.y = Math.sin(phase * Math.PI * 2) * 0.055;
-    for (const { hip, knee, ankle, side } of legs) {
-      const cycle = (phase + (side > 0 ? 0.5 : 0)) % 1;
-      const swing = Math.max(0, (cycle - 0.6) / 0.4);
-      const footZ = cycle < 0.6 ? -0.36 + cycle / 0.6 * 0.72 : 0.36 - smoothRange(0, 1, swing) * 0.72;
-      const footY = 0.09 + Math.sin(swing * Math.PI) * 0.24;
-      const reach = Math.min(1.269, Math.hypot(hipHeight - footY, footZ));
-      const base = Math.atan2(-footZ, hipHeight - footY);
-      const upper = Math.acos(Math.max(-1, Math.min(1, (0.65 ** 2 + reach ** 2 - 0.62 ** 2) / (2 * 0.65 * reach))));
-      const bend = -(Math.PI - Math.acos(Math.max(-1, Math.min(1, (0.65 ** 2 + 0.62 ** 2 - reach ** 2) / (2 * 0.65 * 0.62)))));
-      hip.position.y = hipHeight;
-      hip.rotation.x = base + upper;
-      knee.rotation.x = bend;
-      ankle.rotation.x = -hip.rotation.x - bend;
-    }
-    arms.forEach(({ shoulder, elbow, side }) => {
-      shoulder.rotation.x = Math.sin(phase * Math.PI * 2 + (side > 0 ? Math.PI : 0)) * 0.38;
-      elbow.rotation.x = -0.18 - Math.max(0, shoulder.rotation.x) * 0.45;
-    });
+    walker.update(distance);
     shadow.position.x = person.position.x;
     shadow.position.z = person.position.z;
     portalTrack.rotation.z = time * 0.05;
     pulses.forEach(({ curve, index, object }) => object.position.copy(curve.getPoint((time * 0.055 + index / 4) % 1)));
     const opacity = 1 - smoothRange(0.38, 0.64, progress);
+    walker.setOpacity(opacity);
     materials.forEach(({ material, opacity: base }) => {
       material.opacity = base * opacity;
       material.depthWrite = material.opacity > 0.98 && !(material instanceof LineBasicMaterial);
     });
-    light.intensity = 8 * opacity;
-    portalLight.intensity = 5 * opacity;
+    light.intensity = 3 * opacity;
+    portalLight.intensity = 2 * opacity;
     group.visible = opacity > 0;
   }
   return {

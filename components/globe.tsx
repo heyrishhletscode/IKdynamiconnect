@@ -46,14 +46,16 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
     let cleanup: (() => void) | undefined;
     const textures: import("three").Texture[] = [];
     let disposeOffice: (() => void) | undefined;
+    let disposePerson: (() => void) | undefined;
     const controller = new AbortController();
 
     async function init() {
-      const [THREE, response, { createEngravedGlobe, globeLocation, INDIA, smoothRange }, { createTelecomOffice }] = await Promise.all([
+      const [THREE, response, { createEngravedGlobe, globeLocation, INDIA, smoothRange }, { createTelecomOffice }, { loadWalkingPerson }] = await Promise.all([
         import("three"),
         fetch(assetUrl("/land-points.json"), { signal: controller.signal }),
         import("@/lib/globe-journey"),
-        import("@/lib/telecom-office")
+        import("@/lib/telecom-office"),
+        import("@/lib/walking-person")
       ]);
       if (!response.ok) throw new Error("The globe map could not be loaded.");
       const coordinates: unknown = await response.json();
@@ -66,6 +68,9 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         new THREE.ImageLoader().loadAsync(assetUrl("/globe-surface.png"))
       ]);
       if (disposed) return;
+      const person = await loadWalkingPerson(controller.signal);
+      disposePerson = person.dispose;
+      if (disposed) { disposePerson(); return; }
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setClearColor(0x000000, 0);
@@ -77,7 +82,7 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       const world = new THREE.Group();
       world.rotation.set(0.42, -1.50, -0.08);
       scene.add(world);
-      const office = createTelecomOffice(engraving);
+      const office = createTelecomOffice(person);
       scene.add(office.group);
       disposeOffice = office.dispose;
       const geometries: InstanceType<typeof THREE.BufferGeometry>[] = [];
@@ -95,11 +100,11 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       const globeSurface = new THREE.Mesh(sphereGeometry, sphereMaterial);
       world.add(globeSurface);
 
-      scene.add(new THREE.AmbientLight(0x9aaeff, 1.5));
-      const light = new THREE.DirectionalLight(0xffffff, 2);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x9daec6, 1.8));
+      const light = new THREE.DirectionalLight(0xfff8ef, 1.9);
       light.position.set(-3, 4, 5);
       scene.add(light);
-      const edgeLight = new THREE.DirectionalLight(0x6393ff, 2);
+      const edgeLight = new THREE.DirectionalLight(0xb6d0ff, 0.8);
       edgeLight.position.set(3, -2, -1);
       scene.add(edgeLight);
 
@@ -374,6 +379,8 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         textures.forEach((texture) => texture.dispose());
         disposeOffice?.();
         disposeOffice = undefined;
+        disposePerson?.();
+        disposePerson = undefined;
         menu.current?.removeAttribute("style");
         host.style.cursor = "";
         renderer.dispose();
@@ -388,6 +395,8 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
       if (!cleanup) textures.forEach((texture) => texture.dispose());
       disposeOffice?.();
       disposeOffice = undefined;
+      disposePerson?.();
+      disposePerson = undefined;
       setFailed(true);
       onUnavailable();
     });
@@ -420,7 +429,7 @@ export function Globe({ paused, progress, travelling, onUnavailable, children }:
         onPointerEnter={(event) => { if (!ready && event.pointerType === "mouse") setHovered(true); }}
         onClick={(event) => { if (event.detail === 0 || !ready) setExpanded(true); }} />
     </div>
-    <span id="globe-instructions" className="visually-hidden">Explore the office from low rear tracking angles. Click an in-scene display to open its sector. Hover, tap or keyboard-focus the globe to reveal four circular sector choices. Scroll through the globe portal to the company homepage. Press Escape to close the ring.</span>
+    <span id="globe-instructions" className="visually-hidden">Explore the light office from low rear tracking angles with a textured, animated human figure. Click an in-scene display to open its sector. Hover, tap or keyboard-focus the globe to reveal four circular sector choices. Scroll through the globe portal to the company homepage. Press Escape to close the ring.</span>
     <div className="india-caption" aria-hidden="true"><span />INDIA<small>22° N / 78° E</small></div>
     <PortalSectorMenu menuRef={menu} open={revealed} />
     {failed && <p className="globe-render-notice" role="status">Static globe preview. All sectors remain available.</p>}

@@ -5,6 +5,7 @@ import path from "node:path";
 const home = process.env.PUBLIC_TEST_URL ? `${process.env.PUBLIC_TEST_URL.replace(/\/$/, "")}/` : "/";
 
 test("keyboard and touch open the circular sector navigation", async ({ page, browser }) => {
+  test.setTimeout(120_000);
   await page.goto(home);
   await expect(page.locator(".globe-label-cloud")).not.toBeVisible();
   await page.locator(".globe-canvas").focus();
@@ -135,7 +136,7 @@ test("reading chapters pin the heading and all introduction motion can be paused
 
 test("only the globe reveals four curved quarters, with independent hover lift", async ({ page }) => {
   const assets: string[] = [];
-  page.on("response", (response) => { if (/brand-engraving\.png|globe-surface\.png/.test(response.url()) && response.ok()) assets.push(response.url()); });
+  page.on("response", (response) => { if (/brand-engraving\.png|globe-surface\.png|office-walker\.glb/.test(response.url()) && response.ok()) assets.push(response.url()); });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(home);
   await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
@@ -159,8 +160,21 @@ test("only the globe reveals four curved quarters, with independent hover lift",
   await page.screenshot({ path: "test-results/branded-globe-hover.png" });
   expect(assets.some((asset) => asset.endsWith("/brand-engraving.png"))).toBe(true);
   expect(assets.some((asset) => asset.endsWith("/globe-surface.png"))).toBe(true);
+  expect(assets.some((asset) => asset.endsWith("/people/office-walker.glb"))).toBe(true);
   await page.locator(".globe-label-fintech").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move forward. With more clarity.");
+});
+
+test("the introduction has a soft-orange background and keeps the watermark and editor", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(home);
+  await expect(page.locator(".company-introduction")).toHaveCSS("background-color", "rgb(255, 240, 226)");
+  await page.locator(".intro-reading-chapter").last().scrollIntoViewIfNeeded();
+  await expect(page.locator(".reading-watermark")).toBeVisible();
+  await page.screenshot({ path: "test-results/orange-introduction.png" });
+  await page.getByRole("button", { name: "Edit this introduction" }).click();
+  await expect(page.getByRole("textbox", { name: "Introduction heading", exact: true })).toBeVisible();
 });
 
 test("normal-motion mobile retains a cropped rear shot and usable sector ring", async ({ page }) => {

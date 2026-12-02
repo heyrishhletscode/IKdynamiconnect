@@ -2,7 +2,7 @@
 
 Each completed revision is a Git commit plus an annotated version tag. Tags preserve the source, dependency lockfile, release notes and desktop/mobile screenshots together. Existing tags must not be moved.
 
-`v1.0.0` is the first design baseline. `v1.0.7` adds the four-quarter globe ring and cropped rear-angle office shots. The next correction advances to `v1.0.8`. Substantial new features may advance to `v1.1.0`.
+`v1.0.0` is the first design baseline. `v1.0.8` adds a lighter office, textured human figure and soft-orange introduction. The next correction advances to `v1.0.9`. Substantial new features may advance to `v1.1.0`.
 
 Approved repository: [heyrishhletscode/IKdynamiconnect](https://github.com/heyrishhletscode/IKdynamiconnect). It is public. Remote writes must use the owner's authenticated `heyrishhletscode` account.
 
@@ -46,11 +46,11 @@ Example for the next correction:
 
 ```powershell
 git add app components lib public scripts tests previews package.json package-lock.json CHANGELOG.md
-git commit -m "v1.0.8: Describe the client correction" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
-git tag -a v1.0.8 -m "Client feedback revision v1.0.8"
+git commit -m "v1.0.9: Describe the client correction" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
+git tag -a v1.0.9 -m "Client feedback revision v1.0.9"
 git push origin HEAD
-git push origin v1.0.8
-gh release create v1.0.8 --repo heyrishhletscode/IKdynamiconnect --verify-tag --title "v1.0.8 - Client feedback" --notes "Describe the actual changes and remaining limitations."
+git push origin v1.0.9
+gh release create v1.0.9 --repo heyrishhletscode/IKdynamiconnect --verify-tag --title "v1.0.9 - Client feedback" --notes "Describe the actual changes and remaining limitations."
 ```
 
 ## Publish the website on GitHub Pages
@@ -66,7 +66,7 @@ Use only the approved GitHub repository and its `gh-pages` branch. The latest li
 
 ```powershell
 git -C .publish add .
-git -C .publish commit -m "Publish website v1.0.8" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
+git -C .publish commit -m "Publish website v1.0.9" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
 git -C .publish push origin gh-pages
 ```
 

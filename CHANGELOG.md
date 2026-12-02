@@ -1,5 +1,17 @@
 # Website versions
 
+## v1.0.8 - 2026-12-03
+
+Lighter office, textured human figure and warm introduction.
+
+- Replaced the dark navy room and screens with a light-blue/ivory office, lighter circular navigation and neutral lighting.
+- Removed the capsule-and-wireframe technician. Added a self-hosted CC0 textured human model with its authored skeletal walking loop, navy clothing and low rear-angle framing.
+- Walking remains tied to actual scroll travel and reverses with scrolling; pause and reduced-motion behavior remain available.
+- Changed the company introduction background to soft orange while retaining the faint IK watermark, readable text and local draft editor.
+- Preserved the globe, four sectors, service displays, India reveal, public enquiry downloads and all earlier releases.
+
+The character is synthetic 3D artwork, not real footage or an employee likeness. Source and adaptation details are included with the asset. No Razorpay artwork or model is reused.
+
 ## v1.0.7 - 2026-11-27
 
 Low rear-angle introduction and four-quarter globe navigation.

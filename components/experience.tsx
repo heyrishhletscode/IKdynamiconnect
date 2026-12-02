@@ -76,7 +76,7 @@ export function HeroExperience() {
         const caption = Math.min(Math.max(0, Math.min(1, (value - 0.5) / 0.1)), Math.max(0, Math.min(1, (0.8 - value) / 0.08)));
         stage.style.setProperty("--india-caption", String(caption));
         const lighten = Math.max(0, Math.min(1, (value - 0.45) / 0.3));
-        section.style.backgroundColor = `rgb(${Math.round(7 + lighten * 243)},${Math.round(20 + lighten * 231)},${Math.round(43 + lighten * 205)})`;
+        section.style.backgroundColor = `rgb(${Math.round(227 + lighten * 28)},${Math.round(236 + lighten * 4)},${Math.round(250 - lighten * 24)})`;
       });
     };
     update();

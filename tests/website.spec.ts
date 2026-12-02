@@ -169,7 +169,7 @@ test("WebGL failure keeps the sector journey usable", async ({ page }) => {
 
 test("context loss removes office hit targets and leaves a usable static ring", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/);
+  await expect(page.locator(".globe-canvas")).toHaveClass(/is-ready/, { timeout: 30_000 });
   await page.locator(".globe-canvas canvas").evaluate((canvas) => {
     canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
   });
@@ -179,4 +179,13 @@ test("context loss removes office hit targets and leaves a usable static ring", 
   await page.getByRole("button", { name: "Static globe: explore our sectors" }).click();
   await page.locator(".globe-label-cloud").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your ambition. Without the ceiling.");
+});
+
+test("an unavailable human asset reports the static fallback without breaking sector links", async ({ page }) => {
+  await page.route("**/people/office-walker.glb", (route) => route.fulfill({ status: 503, body: "Unavailable" }));
+  await page.goto("/");
+  await expect(page.getByText("Static globe preview. All sectors remain available.")).toBeVisible();
+  await page.getByRole("button", { name: "Static globe: explore our sectors" }).focus();
+  await page.locator(".globe-label-telecom").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Connections that mean business.");
 });

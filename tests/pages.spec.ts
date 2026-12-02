@@ -46,7 +46,7 @@ test("every public service deep link works without a Node server", async ({ requ
       expect(await response.text()).toContain("Enquire about this service");
     }
   }
-  for (const asset of ["/brand-logo.png", "/globe-surface.png", "/land-points.json", "/fonts/manrope.ttf"]) {
+  for (const asset of ["/brand-logo.png", "/globe-surface.png", "/people/office-walker.glb", "/people/NOTICE.txt", "/land-points.json", "/fonts/manrope.ttf"]) {
     expect((await request.get(url(asset))).status()).toBe(200);
   }
   expect((await request.get(url("/api/enquiries"))).status()).toBe(404);
