@@ -1,0 +1,17 @@
+Office walking figure
+
+Source: "Brisk walk - Sam 3D Person, Animated", Innerscene Corp.
+https://www.innerscene.com/tools/library/3d-parts/brisk-walk-sam-3d-person-animated-bed03fa4
+
+The source declares a CC0 1.0 Universal public-domain dedication:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Innerscene adapted MakeHuman/MPFB CC0 body, rig and skin assets and authored
+the walking motion. This is a synthetic character, not footage or a model
+of an IK Dynamic Connect employee or founder.
+
+Website adaptation: embedded colour textures resized to at most 1024 pixels
+(opaque colour maps encoded as JPEG), normal maps to 512 pixels, navy top
+colour applied at runtime, and scaled/rear-framed in the office.
+The original rig and walking animation are preserved.
+Reproduce texture preparation with scripts/prepare-person.mjs.
